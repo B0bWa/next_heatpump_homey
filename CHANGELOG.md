@@ -1,5 +1,10 @@
 # Wijzigingen
 
+## 0.1.1 — 8-11-2026
+
+- Waarschuwing "provides the deprecated _attr_temperature_unit" opgelost (nieuwe temperatuur-API van Home Assistant 2026.11; werkt ook nog op oudere versies).
+- Klimaat-entiteit toont nu de huidige temperatuur (retourwater T6) en het setpoint; die waren altijd leeg.
+
 ## 0.1.0 — 8-11-2026 (fase 1: registerbasis)
 
 Eerste versie, gebaseerd op Next_heatpump 1.1.0 (zie `changelog_next_heatpump.md` voor de geschiedenis daarvan).

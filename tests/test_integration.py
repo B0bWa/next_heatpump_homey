@@ -104,3 +104,16 @@ async def test_param_write_in_expert_mode(hass, fake_modbus):
     p45.hass = hass
     with pytest.raises(HomeAssistantError):
         await p45.async_set_native_value(2)
+
+
+async def test_climate_temperatures(hass, fake_modbus):
+    """De klimaat-entiteit toont huidige en doeltemperatuur (vroeger altijd leeg)."""
+    fake_modbus.regs[0x004F] = 31   # T6 retourwater
+    fake_modbus.regs[0x0304] = 1    # Heating
+    fake_modbus.regs[0x0305] = 1    # aan
+    await _setup(hass)
+    state = hass.states.get("climate.next_homey")
+    assert state is not None
+    assert state.state == "heat"
+    assert state.attributes["current_temperature"] == 31
+    assert state.attributes["temperature"] == 45
