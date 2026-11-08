@@ -105,7 +105,7 @@ async def test_heating_curve(hass, fake_modbus):
     assert (0x0301, 39) in fake_modbus.writes           # setpoint
     state = hass.states.get("sensor.next_homey_heating_curve_setpoint")
     assert state.state == "39"
-    assert state.attributes["state"] == "actief"
+    assert state.attributes["status"] == "actief"
 
     # Uit → stooklijn van de pomp terug op H1
     await hass.services.async_call("switch", "turn_off",

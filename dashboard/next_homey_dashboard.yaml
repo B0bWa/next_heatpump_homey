@@ -1,0 +1,405 @@
+# Dashboard voor Next Heatpump (Homey-port)
+# Gebruik: Instellingen → Dashboards → Dashboard toevoegen → "Nieuw dashboard vanaf nul"
+# → open het → ⋮ → Bewerken → ⋮ → Ruwe configuratie-editor → alles vervangen door dit bestand.
+# Alleen standaardkaarten van Home Assistant; geen extra HACS-kaarten nodig.
+
+title: Warmtepomp (Homey)
+views:
+  # ─────────────────────────────────────────────────────────────
+  # OVERZICHT — alleen uitlezen
+  # ─────────────────────────────────────────────────────────────
+  - title: Overzicht
+    path: overzicht
+    icon: mdi:home-thermometer
+    cards:
+      - type: conditional
+        conditions:
+          - condition: state
+            entity: binary_sensor.next_homey_pump_connected
+            state: "off"
+        card:
+          type: markdown
+          content: >-
+            ### 🔌 Geen verbinding met de warmtepomp
+
+            Waarschijnlijk staat de schakelaar op het **TFT-display**.
+            Waarden hieronder zijn niet actueel.
+
+      - type: conditional
+        conditions:
+          - condition: numeric_state
+            entity: sensor.next_homey_active_faults
+            above: 0
+        card:
+          type: markdown
+          content: >-
+            ### ⚠️ Storing actief
+
+            {{ state_attr('sensor.next_homey_active_faults', 'summary') }}
+
+      - type: glance
+        title: Status
+        columns: 4
+        state_color: true
+        entities:
+          - entity: binary_sensor.next_homey_pump_connected
+            name: Verbonden
+          - entity: switch.next_homey_heatpump_on_off
+            name: Aan/uit
+          - entity: select.next_homey_mode
+            name: Modus
+          - entity: select.next_homey_running_mode
+            name: Bedrijf
+          - entity: binary_sensor.next_homey_running_status_unit_operation
+            name: Draait
+          - entity: binary_sensor.next_homey_running_status_system_frosting
+            name: Ontdooien
+          - entity: binary_sensor.next_homey_night_mode_active
+            name: Nachtstand
+          - entity: sensor.next_homey_active_faults
+            name: Storingen
+
+      - type: glance
+        title: Kerncijfers
+        columns: 4
+        entities:
+          - entity: sensor.next_homey_cop
+            name: COP nu
+          - entity: sensor.next_homey_thermal_power
+            name: Warmte
+          - entity: sensor.next_homey_electrical_power_used
+            name: Stroom
+          - entity: sensor.next_homey_compressor_running_frequency
+            name: Compressor
+
+      - type: entities
+        title: Temperaturen
+        show_header_toggle: false
+        entities:
+          - entity: sensor.next_homey_ambient_temp_t1
+            name: Buiten (T1)
+          - entity: sensor.next_homey_water_outlet_temp_t7
+            name: Aanvoer (T7)
+          - entity: sensor.next_homey_water_inlet_temp_t6
+            name: Retour (T6)
+          - entity: number.next_homey_temp_set_heating
+            name: Setpoint verwarming
+          - entity: sensor.next_homey_heating_curve_setpoint
+            name: Stooklijn zou kiezen
+          - entity: sensor.next_homey_water_flow
+            name: Debiet
+          - entity: climate.emos_thermostaat_emos
+            name: Binnen (EMOS)
+
+      - type: history-graph
+        title: Vermogen laatste 24 uur
+        hours_to_show: 24
+        entities:
+          - entity: sensor.next_homey_thermal_power
+            name: Warmte
+          - entity: sensor.next_homey_electrical_power_used
+            name: Stroom
+
+      - type: history-graph
+        title: Temperaturen laatste 24 uur
+        hours_to_show: 24
+        entities:
+          - entity: sensor.next_homey_water_outlet_temp_t7
+            name: Aanvoer
+          - entity: sensor.next_homey_water_inlet_temp_t6
+            name: Retour
+          - entity: sensor.next_homey_ambient_temp_t1
+            name: Buiten
+          - entity: number.next_homey_temp_set_heating
+            name: Setpoint
+
+      - type: glance
+        title: Rendement
+        columns: 4
+        entities:
+          - entity: sensor.next_homey_cop_today
+            name: Vandaag
+          - entity: sensor.next_homey_cop_24h
+            name: 24 uur
+          - entity: sensor.next_homey_cop_7d
+            name: 7 dagen
+          - entity: sensor.next_homey_spf_season
+            name: Seizoen
+
+  # ─────────────────────────────────────────────────────────────
+  # BEDIENING — alles wat je kunt instellen
+  # ─────────────────────────────────────────────────────────────
+  - title: Bediening
+    path: bediening
+    icon: mdi:tune
+    cards:
+      - type: thermostat
+        entity: climate.next_homey
+        name: Warmtepomp
+
+      - type: entities
+        title: Basis
+        show_header_toggle: false
+        entities:
+          - entity: switch.next_homey_heatpump_on_off
+            name: Warmtepomp aan/uit
+          - entity: select.next_homey_mode
+            name: Modus
+          - entity: select.next_homey_running_mode
+            name: Bedrijf (Standaard / Boost / Eco)
+          - entity: number.next_homey_temp_set_heating
+            name: Setpoint verwarming
+          - entity: number.next_homey_temp_set_hot_water
+            name: Setpoint tapwater
+          - entity: select.next_homey_heating_setting_curve
+            name: Stooklijn van de pomp
+
+      - type: entities
+        title: Stooklijn (Home Assistant)
+        show_header_toggle: false
+        entities:
+          - entity: switch.next_homey_heating_curve_control
+            name: Stooklijn door HA
+          - entity: sensor.next_homey_heating_curve_setpoint
+            name: Berekend setpoint
+            secondary_info: last-changed
+          - type: attribute
+            entity: sensor.next_homey_heating_curve_setpoint
+            attribute: status
+            name: Toestand
+          - type: section
+            label: Lijn
+          - entity: number.next_homey_heating_curve_supply_at_10degc
+            name: Aanvoer bij −10 °C
+          - entity: number.next_homey_heating_curve_supply_at_15degc
+            name: Aanvoer bij 15 °C
+          - entity: number.next_homey_heating_curve_minimum
+            name: Minimum
+          - entity: number.next_homey_heating_curve_maximum
+            name: Maximum
+          - type: section
+            label: Correcties (0 = uit)
+          - entity: number.next_homey_heating_curve_wind_correction
+            name: Wind (°C per 10 km/h)
+          - entity: number.next_homey_heating_curve_room_correction
+            name: Binnen (°C per °C te koud)
+          - entity: number.next_homey_heating_curve_room_target
+            name: Gewenste binnentemperatuur
+
+      - type: entities
+        title: Nachtstand
+        show_header_toggle: false
+        entities:
+          - entity: switch.next_homey_night_mode
+            name: Nachtstand
+          - entity: binary_sensor.next_homey_night_mode_active
+            name: Nu actief
+          - entity: time.next_homey_night_mode_start
+            name: Begin
+          - entity: time.next_homey_night_mode_end
+            name: Einde
+          - entity: number.next_homey_night_mode_max_compressor_frequency
+            name: Max. compressor 's nachts
+          - entity: number.next_homey_night_mode_max_fan_frequency
+            name: Max. ventilator 's nachts (0 = niet aanpassen)
+
+      - type: entities
+        title: Silent/Eco-grenzen (overdag)
+        show_header_toggle: false
+        entities:
+          - entity: number.next_homey_silent_mode_compressor_max_frequency
+            name: Max. compressor (P88)
+          - entity: number.next_homey_silent_mode_fan_max_frequency
+            name: Max. ventilator (P89)
+
+  # ─────────────────────────────────────────────────────────────
+  # ENERGIE & COP
+  # ─────────────────────────────────────────────────────────────
+  - title: Energie & COP
+    path: energie
+    icon: mdi:chart-line
+    cards:
+      - type: glance
+        title: COP
+        columns: 4
+        entities:
+          - entity: sensor.next_homey_cop_1h
+            name: 1 uur
+          - entity: sensor.next_homey_cop_24h
+            name: 24 uur
+          - entity: sensor.next_homey_cop_7d
+            name: 7 dagen
+          - entity: sensor.next_homey_cop_30d
+            name: 30 dagen
+          - entity: sensor.next_homey_cop_today
+            name: Vandaag
+          - entity: sensor.next_homey_spf_season
+            name: Seizoen (SPF)
+          - entity: sensor.next_homey_scop_en_14825
+            name: SCOP
+          - entity: sensor.next_homey_defrosts_today
+            name: Ontdooid
+
+      - type: statistics-graph
+        title: Warmte en stroom per dag
+        days_to_show: 30
+        period: day
+        chart_type: bar
+        stat_types:
+          - change
+        entities:
+          - entity: sensor.next_homey_heat_produced
+            name: Warmte
+          - entity: sensor.next_homey_electrical_energy
+            name: Stroom
+
+      - type: statistics-graph
+        title: COP 24 uur (30 dagen)
+        days_to_show: 30
+        period: day
+        chart_type: line
+        stat_types:
+          - mean
+          - min
+          - max
+        entities:
+          - entity: sensor.next_homey_cop_24h
+            name: COP 24 uur
+
+      - type: entities
+        title: Tellers
+        show_header_toggle: false
+        entities:
+          - entity: sensor.next_homey_heat_produced
+            name: Geleverde warmte
+          - entity: sensor.next_homey_electrical_energy
+            name: Stroomverbruik
+          - entity: sensor.next_homey_defrost_heat
+            name: Warmte verloren aan ontdooien
+          - entity: sensor.next_homey_defrost_count
+            name: Ontdooicycli (totaal)
+          - entity: sensor.next_homey_defrost_time
+            name: Ontdooitijd (totaal)
+          - type: attribute
+            entity: sensor.next_homey_spf_season
+            attribute: season_heat
+            name: Warmte dit seizoen
+            suffix: kWh
+          - type: attribute
+            entity: sensor.next_homey_spf_season
+            attribute: season_electrical_energy
+            name: Stroom dit seizoen
+            suffix: kWh
+
+      - type: markdown
+        title: SCOP per buitentemperatuur
+        content: >-
+          | Klasse | COP | Warmte | Stroom |
+
+          |---|---|---|---|
+
+          {% set bins = state_attr('sensor.next_homey_scop_en_14825', 'scop_bins') or {} %}
+          {% for name, b in bins.items() %}| {{ name }} | {{ b.cop if b.cop else '–' }} | {{ b.heat_kwh }} kWh | {{ b.elec_kwh }} kWh |
+
+          {% endfor %}
+          Een klasse telt mee vanaf 1 kWh stroomverbruik.
+
+  # ─────────────────────────────────────────────────────────────
+  # DIAGNOSE
+  # ─────────────────────────────────────────────────────────────
+  - title: Diagnose
+    path: diagnose
+    icon: mdi:stethoscope
+    cards:
+      - type: markdown
+        title: Storingen
+        content: >-
+          {% set f = state_attr('sensor.next_homey_active_faults', 'faults') or [] %}
+          {% if f %}{% for x in f %}- {{ x }}
+
+          {% endfor %}{% else %}Geen actieve storingen.{% endif %}
+
+      - type: entities
+        title: Bedrijfsstatus
+        show_header_toggle: false
+        state_color: true
+        entities:
+          - entity: binary_sensor.next_homey_pump_connected
+            name: Verbonden met pomp
+          - entity: binary_sensor.next_homey_running_status_unit_operation
+            name: In bedrijf
+          - entity: binary_sensor.next_homey_running_status_unit_waiting_for_operation
+            name: Wacht op bedrijf
+          - entity: binary_sensor.next_homey_running_status_shutdown_after_reaching_temp
+            name: Uit (temperatuur bereikt)
+          - entity: binary_sensor.next_homey_running_status_system_frosting
+            name: Ontdooien
+          - entity: binary_sensor.next_homey_running_status_system_oil_return
+            name: Olieretour
+          - entity: binary_sensor.next_homey_running_status_primary_anti_freeze
+            name: Vorstbeveiliging 1
+          - entity: binary_sensor.next_homey_running_status_secondary_anti_freeze
+            name: Vorstbeveiliging 2
+          - entity: binary_sensor.next_homey_running_status_fault_alarm
+            name: Storingsalarm
+
+      - type: entities
+        title: Koelcircuit
+        show_header_toggle: false
+        entities:
+          - entity: sensor.next_homey_compressor_running_frequency
+            name: Compressor (werkelijk)
+          - entity: sensor.next_homey_compressor_target_frequency
+            name: Compressor (doel)
+          - entity: sensor.next_homey_fan_running_speed
+            name: Ventilator
+          - entity: sensor.next_homey_exhaust_temp_t5
+            name: Persgas (T5)
+          - entity: sensor.next_homey_suction_temp_t4
+            name: Zuiggas (T4)
+          - entity: sensor.next_homey_outer_coil_temp_t2
+            name: Verdamper buiten (T2)
+          - entity: sensor.next_homey_high_pressure_saturation_temp
+            name: Hoge druk (verz. temp.)
+          - entity: sensor.next_homey_low_pressure_saturation_temp
+            name: Lage druk (verz. temp.)
+          - entity: sensor.next_homey_eev_open_step
+            name: Expansieventiel
+          - entity: sensor.next_homey_compressor_ipm_temp
+            name: IPM-temperatuur
+
+      - type: entities
+        title: Elektrisch
+        show_header_toggle: false
+        entities:
+          - entity: sensor.next_homey_electrical_power_used
+            name: Gebruikt vermogen (bron in attribuut)
+          - entity: sensor.next_homey_unit_input_power
+            name: Vermogen (pomp zelf)
+          - entity: sensor.next_homey_unit_input_voltage
+            name: Spanning
+          - entity: sensor.next_homey_unit_input_current
+            name: Stroom
+          - entity: sensor.next_homey_ac_input_voltage
+            name: AC-ingang spanning
+          - entity: sensor.next_homey_dc_bus_inverter_voltage
+            name: DC-bus
+
+      - type: entities
+        title: Grenzen en versie
+        show_header_toggle: false
+        entities:
+          - entity: sensor.next_homey_heating_temp_lower_limit
+            name: Verwarming min.
+          - entity: sensor.next_homey_heating_temp_upper_limit
+            name: Verwarming max.
+          - entity: sensor.next_homey_hot_water_temp_upper_limit
+            name: Tapwater max.
+          - entity: sensor.next_homey_program_version
+            name: Firmware
+          - entity: sensor.next_homey_protocol_version
+            name: Protocol
+          - entity: sensor.next_homey_refrigerant_type
+            name: Koelmiddel
+          - entity: sensor.next_homey_unit_temperature_control_mode
+            name: Regelt op

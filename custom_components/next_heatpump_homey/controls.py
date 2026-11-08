@@ -210,10 +210,10 @@ class Controls:
         self.curve_info = info
         if not s.get("curve_enabled"):
             await self._restore_pump_curve(data)
-            info["state"] = "uit"
+            info["status"] = "uit"
             return
         if data.get("Mode") not in HEATING_MODES:
-            info["state"] = f"wacht (modus {data.get('Mode')})"
+            info["status"] = f"wacht (modus {data.get('Mode')})"
             return
         # De stooklijn van de pomp zelf moet uit, anders negeert hij het setpoint
         pump_curve = data.get("Heating Setting Curve")
@@ -226,20 +226,20 @@ class Controls:
         target = info.get("setpoint")
         current = data.get("Temp. Set Heating")
         if target is None:
-            info["state"] = info.get("reason", "geen doelwaarde")
+            info["status"] = info.get("reason", "geen doelwaarde")
             return
         if current == target:
-            info["state"] = "actief"
+            info["status"] = "actief"
             return
         since = now.timestamp() - float(s.get("curve_last_write") or 0)
         if since < CURVE_MIN_WRITE_INTERVAL and current is not None:
-            info["state"] = "actief (wacht met aanpassen)"
+            info["status"] = "actief (wacht met aanpassen)"
             return
         if await self._write(REG_SET_HEATING, target):
             s.set("curve_last_write", now.timestamp())
             data["Temp. Set Heating"] = target
             _LOGGER.info("Stooklijn: aanvoersetpoint %s → %s °C (%s)", current, target, info)
-        info["state"] = "actief"
+        info["status"] = "actief"
 
     async def _restore_pump_curve(self, data: dict) -> None:
         saved = self.settings.get("curve_saved_pump_curve")

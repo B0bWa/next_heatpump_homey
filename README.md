@@ -142,6 +142,13 @@ HACS kan geen privé repositories installeren. Daarom:
 Updates: dezelfde truc, of kopieer de map `custom_components/next_heatpump_homey` handmatig
 (Samba / File editor) en herstart.
 
+## Dashboard
+
+`dashboard/next_homey_dashboard.yaml` is een kant-en-klaar dashboard met vier tabbladen: **Overzicht**
+(alleen uitlezen), **Bediening** (alles instelbaar: basis, stooklijn, nachtstand, Silent-grenzen),
+**Energie & COP** en **Diagnose**. Alleen standaardkaarten, geen extra HACS-kaarten nodig.
+Plakken via *Dashboard → ⋮ → Bewerken → ⋮ → Ruwe configuratie-editor*.
+
 ## Opties
 
 | Optie | Standaard |

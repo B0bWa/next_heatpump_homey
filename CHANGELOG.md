@@ -1,5 +1,10 @@
 # Wijzigingen
 
+## 0.3.2 — 8-11-2026
+
+- Kant-en-klaar dashboard in `dashboard/next_homey_dashboard.yaml`.
+- Attribuut `state` van "Heating Curve Setpoint" heet nu `status`.
+
 ## 0.3.1 — 8-11-2026
 
 - Nachtstand: optionele maximale ventilatorfrequentie (P89); 0 = niet aanpassen.
