@@ -1,0 +1,15 @@
+# Wijzigingen
+
+## 0.1.0 — 8-11-2026 (fase 1: registerbasis)
+
+Eerste versie, gebaseerd op Next_heatpump 1.1.0 (zie `changelog_next_heatpump.md` voor de geschiedenis daarvan).
+
+- Eigen integratienaam `next_heatpump_homey`; entiteiten beginnen met `next_homey_`.
+- Statusregisters 0x0000–0x0009 in één leesactie; alle status- en foutbits beschikbaar.
+- Nieuwe sensor "Active Faults" met het aantal actieve storingen en hun namen.
+- Relais-uitgangen en ingangen (0x0019–0x001F), standaard uit.
+- Nieuwe sensoren: AC Input Voltage, actieve setpoint-grenzen, zones, buffervat, fase B/C, smart-grid-status.
+- Unit Control (0x0330) alleen-lezen.
+- Alle 263 P-parameters en 26 L-parameters als entiteiten, standaard uit en alleen-lezen.
+- Expertmodus in de opties maakt P/L-parameters schrijfbaar, binnen het toegestane bereik.
+- Opties: scaninterval en parameter-interval worden nu echt toegepast (wijzigen herlaadt de integratie).

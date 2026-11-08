@@ -1,0 +1,32 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Next Heatpump R290 (Homey-port)",
+        "description": "Verbinden via Modbus TCP (bijv. Elfin EW11A). Gebruik deze integratie niet tegelijk met Next_heatpump op dezelfde gateway.",
+        "data": {
+          "host": "IP-adres",
+          "port": "Poort (standaard 502)",
+          "slave": "Modbus slave-ID (standaard 1)",
+          "scan_interval": "Scaninterval (seconden)"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Kan niet verbinden. Controleer IP, poort en of de EW11 online is."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Instellingen",
+        "description": "Expertmodus maakt het schrijven van P- en L-parameters (installateursinstellingen) mogelijk. Verkeerde waarden kunnen de warmtepomp verkeerd laten werken — wijzig alleen wat je begrijpt.",
+        "data": {
+          "scan_interval": "Scaninterval (seconden)",
+          "param_interval": "P/L-parameters opnieuw lezen elke (minuten)",
+          "expert_mode": "Expertmodus: P/L-parameters schrijfbaar"
+        }
+      }
+    }
+  }
+}
