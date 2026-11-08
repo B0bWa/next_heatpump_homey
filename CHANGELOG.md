@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 0.3.1 — 8-11-2026
+
+- Nachtstand: optionele maximale ventilatorfrequentie (P89); 0 = niet aanpassen.
+
 ## 0.3.0 — 8-11-2026 (fase 3: stooklijn en nachtstand)
 
 - Nieuwe sensor "Pump Connected": uit als HA de pomp niet bereikt (bijv. schakelaar op TFT).

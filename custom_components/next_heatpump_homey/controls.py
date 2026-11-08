@@ -31,6 +31,7 @@ REG_SET_HEATING = 0x0301
 REG_RUNNING_MODE = 0x0307
 REG_HEATING_CURVE = 0x0314
 REG_SILENT_COMP_FREQ = 0x0158
+REG_SILENT_FAN_FREQ = 0x0159
 RUNNING_MODE_ECO = 2
 
 SETPOINT_RANGE = (20, 60)          # bereik van 0x0301
@@ -55,6 +56,7 @@ DEFAULTS = {
     "night_start": "22:00:00",
     "night_end": "06:00:00",
     "night_max_freq": 35,
+    "night_max_fan": 0,      # 0 = ventilatorgrens (P89) niet aanpassen
     # interne toestand (niet als entiteit)
     "night_active": False,
     "night_saved": None,           # {"running_mode": int, "p88": int}
@@ -260,13 +262,16 @@ class Controls:
         s = self.settings
         should = self.night_window_active(now)
         freq = int(s.get("night_max_freq"))
+        fan = int(s.get("night_max_fan") or 0)
         running = data.get("Running Mode")
         p88 = data.get("Silent Mode - Compressor Max Frequency")
+        p89 = data.get("Silent Mode - Fan Max Frequency")
         if should:
             if not s.get("night_active"):
                 s.set("night_saved", {
                     "running_mode": {"Standard Mode": 0, "Boost": 1, "Eco": 2}.get(running, 0),
                     "p88": p88 if p88 is not None else 50,
+                    "p89": p89 if p89 is not None else 40,
                 })
                 s.set("night_active", True)
                 _LOGGER.info("Nachtstand aan (max %s Hz)", freq)
@@ -274,6 +279,8 @@ class Controls:
             # op het display heeft veranderd
             if p88 != freq and await self._write(REG_SILENT_COMP_FREQ, freq):
                 data["Silent Mode - Compressor Max Frequency"] = freq
+            if fan and p89 != fan and await self._write(REG_SILENT_FAN_FREQ, fan):
+                data["Silent Mode - Fan Max Frequency"] = fan
             if running != "Eco" and await self._write(REG_RUNNING_MODE, RUNNING_MODE_ECO):
                 data["Running Mode"] = "Eco"
         elif s.get("night_active"):
@@ -281,6 +288,8 @@ class Controls:
             ok = True
             if "p88" in saved:
                 ok &= await self._write(REG_SILENT_COMP_FREQ, int(saved["p88"]))
+            if "p89" in saved and saved["p89"] != data.get("Silent Mode - Fan Max Frequency"):
+                ok &= await self._write(REG_SILENT_FAN_FREQ, int(saved["p89"]))
             if "running_mode" in saved:
                 ok &= await self._write(REG_RUNNING_MODE, int(saved["running_mode"]))
             if ok:

@@ -145,13 +145,15 @@ async def test_night_mode(hass, fake_modbus):
     s.set("night_start", "00:00:00")
     s.set("night_end", "00:00:00")          # 24-uursbedrijf → nu actief
     s.set("night_max_freq", 32)
+    s.set("night_max_fan", 28)
     await hass.services.async_call("switch", "turn_on",
                                    {"entity_id": "switch.next_homey_night_mode"}, blocking=True)
     await _refresh(hass, coordinator)
     assert fake_modbus.regs[0x0307] == 2
     assert fake_modbus.regs[0x0158] == 32
+    assert fake_modbus.regs[0x0159] == 28
     assert hass.states.get("binary_sensor.next_homey_night_mode_active").state == "on"
-    assert s.get("night_saved") == {"running_mode": 0, "p88": 50}
+    assert s.get("night_saved") == {"running_mode": 0, "p88": 50, "p89": 40}
 
     # Iemand zet hem op het display terug → wordt opnieuw toegepast
     fake_modbus.regs[0x0307] = 0
@@ -164,6 +166,7 @@ async def test_night_mode(hass, fake_modbus):
     await _refresh(hass, coordinator)
     assert fake_modbus.regs[0x0307] == 0
     assert fake_modbus.regs[0x0158] == 50
+    assert fake_modbus.regs[0x0159] == 40
     assert hass.states.get("binary_sensor.next_homey_night_mode_active").state == "off"
 
 

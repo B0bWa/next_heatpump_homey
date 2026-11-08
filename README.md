@@ -92,7 +92,9 @@ stooklijn berekent (ook als hij uit staat) — handig om eerst mee te kijken.
 ### Nachtstand
 Nagebootste versie van de nachtmodus uit nieuwere Heative-firmware: tussen *Night Mode Start* en
 *Night Mode End* zet de integratie *Running Mode* op Eco (Silent) met *Silent Mode – Compressor Max
-Frequency* (P88) op de ingestelde waarde. Daarna wordt teruggezet wat er stond. Gelijke begin- en
+Frequency* (P88) op de ingestelde waarde. Optioneel ook een lagere ventilatorgrens (*Night Mode Max Fan
+Frequency*, P89; 0 = niet aanpassen) — stiller, maar te laag kost COP en geeft vaker ontdooien. Daarna wordt
+teruggezet wat er stond. Gelijke begin- en
 eindtijd = 24-uursbedrijf. Wordt het tijdens de nacht op het display veranderd, dan zet de integratie
 het bij de volgende cyclus weer goed.
 

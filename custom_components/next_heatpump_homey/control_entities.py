@@ -168,6 +168,8 @@ def control_numbers(coordinator):
                       "°C", 15, 25, 0.5, True),
         ControlNumber(coordinator, "night_max_freq", "Night Mode Max Compressor Frequency",
                       "mdi:sine-wave", "Hz", 20, 70, 1),
+        ControlNumber(coordinator, "night_max_fan", "Night Mode Max Fan Frequency",
+                      "mdi:fan-chevron-down", "Hz", 0, 60, 1),
     ]
 
 
