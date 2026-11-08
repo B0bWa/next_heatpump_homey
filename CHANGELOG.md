@@ -1,5 +1,15 @@
 # Wijzigingen
 
+## 0.3.0 — 8-11-2026 (fase 3: stooklijn en nachtstand)
+
+- Nieuwe sensor "Pump Connected": uit als HA de pomp niet bereikt (bijv. schakelaar op TFT).
+- Is de pomp niet bereikbaar, dan stopt de uitlezing direct met één duidelijke logregel.
+- Stooklijn in Home Assistant: twee punten (−10 °C en 15 °C), minimum/maximum, windcorrectie en binnencorrectie.
+- Nachtstand: tijdvak met Eco-modus en een maximale compressorfrequentie; daarna wordt teruggezet wat er stond.
+- Acties `register_scan` en `compare_scans` om te zien welk register een display-instelling gebruikt.
+- Opties: weer-entiteit en binnentemperatuur kiezen.
+- Niet-aangesloten temperatuursensoren (−50 °C) tonen geen waarde meer.
+
 ## 0.2.0 — 8-11-2026 (fase 2: COP en energie)
 
 - Momentane COP rekent nu met de externe kWh-meter als die is ingesteld, en slaat ontdooien en stilstand over.

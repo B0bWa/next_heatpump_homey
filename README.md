@@ -59,6 +59,55 @@ springt. De tellers en historie worden bewaard over herstarts heen.
 PC311-Z-TY via Zigbee2MQTT). W/kW en Wh/kWh worden automatisch omgerekend. Valt de meter even weg,
 dan rekent de integratie tijdelijk met de interne meting zonder dubbel te tellen.
 
+## Fase 3 — stooklijn, nachtstand, verbinding en registerscan
+
+### Verbinding
+`binary_sensor.next_homey_pump_connected` staat **uit** als HA de pomp niet bereikt, bijv. omdat de
+schakelaar op het TFT-display staat (EW11A zonder spanning). De integratie stopt dan direct met
+de pollcyclus; energie en COP pauzeren en lopen daarna gewoon door. Stooklijn en nachtstand zetten
+na het terugschakelen opnieuw wat volgens het schema hoort.
+
+### Stooklijn (in Home Assistant)
+Zet `switch.next_homey_heating_curve_control` aan. De integratie berekent dan het aanvoersetpoint en
+schrijft het naar *Temp. Set Heating*. De stooklijn van de pomp zelf (*Heating Setting Curve*) wordt
+daarvoor op *Off* gezet en bij uitschakelen teruggezet.
+
+| Instelling | Standaard |
+|---|---|
+| Aanvoer bij −10 °C / bij 15 °C (rechte lijn daartussen, ook daarbuiten doorgetrokken) | 45 / 30 °C |
+| Minimum / maximum | 25 / 55 °C |
+| Windcorrectie: °C 'kouder' per 10 km/h wind (weer-entiteit in de opties) | 0 = uit |
+| Binnencorrectie: °C extra aanvoer per °C te koud binnen (thermostaat of sensor in de opties) | 0 = uit |
+| Gewenste binnentemperatuur | 20,5 °C |
+
+De buitentemperatuur (T1 van de pomp) wordt over 30 minuten gemiddeld, correcties zijn begrensd op ±5 °C,
+het setpoint is een heel getal en wordt hooguit eens per 10 minuten aangepast. Alleen actief in de modi
+*Heating* en *Hot Water + Heating*. `sensor.next_homey_heating_curve_setpoint` toont altijd wat de
+stooklijn berekent (ook als hij uit staat) — handig om eerst mee te kijken.
+
+> Zolang de stooklijn aan staat, wordt een met de hand gewijzigd *Temp. Set Heating* weer overschreven.
+> De eigen DIY-stooklijn van de pomp (L27–L29) wordt niet aangestuurd: de schaal van L28 is nog niet
+> bevestigd en oudere firmware (zoals 4.25) kent hem mogelijk niet.
+
+### Nachtstand
+Nagebootste versie van de nachtmodus uit nieuwere Heative-firmware: tussen *Night Mode Start* en
+*Night Mode End* zet de integratie *Running Mode* op Eco (Silent) met *Silent Mode – Compressor Max
+Frequency* (P88) op de ingestelde waarde. Daarna wordt teruggezet wat er stond. Gelijke begin- en
+eindtijd = 24-uursbedrijf. Wordt het tijdens de nacht op het display veranderd, dan zet de integratie
+het bij de volgende cyclus weer goed.
+
+### Registerscan
+Om uit te zoeken welk register een display-instelling gebruikt (bijv. de echte nachtmodus na een
+firmware-update):
+
+1. *Ontwikkelhulpmiddelen → Acties* → `next_heatpump_homey.register_scan` (naam bijv. `voor`).
+2. Wijzig de instelling op het display (schakelaar naar TFT, wijzigen, terug naar EW11A).
+3. Nog een scan (`na`), daarna `next_heatpump_homey.compare_scans`.
+
+De verschillen verschijnen als melding; de scans staan in `/config/next_homey_scans`. Een scan duurt
+een paar minuten. Let op: meetwaarden veranderen vanzelf — kijk naar registers die logisch bij je
+wijziging passen.
+
 ### Expertmodus
 
 P- en L-parameters zijn standaard **alleen-lezen**. Schrijven kan pas na het aanzetten van
@@ -99,12 +148,14 @@ Updates: dezelfde truc, of kopieer de map `custom_components/next_heatpump_homey
 | P/L-parameters opnieuw lezen | elke 60 min (en direct na een schrijfactie) |
 | Expertmodus | uit |
 | Externe kWh-meter (vermogen / energie) | geen — interne meting van de pomp |
+| Weer-entiteit (windcorrectie) | geen |
+| Binnentemperatuur (sensor of thermostaat) | geen |
 
 ## Roadmap
 
 1. ✅ Registerbasis (deze versie)
 2. ✅ COP & energie — rollende COP, SCOP, energieboekhouding met een externe kWh-meter als bron
-3. Stooklijn — DIY-stooklijn L27–L29, windcorrectie, binnentemperatuur
+3. ✅ Stooklijn (in HA, met wind- en binnencorrectie), nachtstand, verbindingsstatus, registerscan
 4. Slimme regeling — gebouwmodel, PI-regelaar, voorverwarmen, weersverwachting (energieprijs standaard uit)
 5. Rapportage & diagnose
 

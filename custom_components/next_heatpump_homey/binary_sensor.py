@@ -22,6 +22,7 @@ from .const import (
     UNIT_CONTROL_BITS,
 )
 from .coordinator import NextCoordinator
+from .control_entities import control_binary_sensors
 
 
 async def async_setup_entry(
@@ -56,6 +57,7 @@ async def async_setup_entry(
         ent._attr_entity_category = EntityCategory.DIAGNOSTIC
         ent._attr_entity_registry_enabled_default = False
         entities.append(ent)
+    entities += control_binary_sensors(coordinator)
     async_add_entities(entities)
 
 

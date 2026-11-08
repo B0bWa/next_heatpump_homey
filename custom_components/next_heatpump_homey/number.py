@@ -16,6 +16,7 @@ from .const import (
     ELECTRIC_HEATER_REGISTERS,
 )
 from .coordinator import NextCoordinator
+from .control_entities import control_numbers
 from .parameter_entities import ParamNumber, parameter_list
 
 # Namen uit FORCE_VALUE_REGISTERS krijgen een afwijkend icoon (zie
@@ -43,6 +44,7 @@ async def async_setup_entry(
     ]
     # Homey-port: numerieke P-/L-parameters (standaard uit)
     entities += [ParamNumber(coordinator, p) for p in parameter_list(with_options=False)]
+    entities += control_numbers(coordinator)
     async_add_entities(entities)
 
 

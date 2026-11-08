@@ -9,6 +9,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DEVICE_NAME, DOMAIN, SWITCH_REGISTER, FORCE_CONTROL_REGISTER, FORCE_CONTROL_BITS
 from .coordinator import NextCoordinator
+from .control_entities import control_switches
 
 
 async def async_setup_entry(
@@ -20,6 +21,7 @@ async def async_setup_entry(
         NextForceControlSwitch(coordinator, mask, name)
         for mask, name in FORCE_CONTROL_BITS
     ]
+    entities += control_switches(coordinator)
     async_add_entities(entities)
 
 

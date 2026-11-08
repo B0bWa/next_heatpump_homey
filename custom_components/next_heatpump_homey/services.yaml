@@ -1,0 +1,14 @@
+register_scan:
+  fields:
+    name:
+      example: voor_nachtmodus
+      selector:
+        text:
+compare_scans:
+  fields:
+    file_a:
+      selector:
+        text:
+    file_b:
+      selector:
+        text:

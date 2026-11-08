@@ -11,7 +11,7 @@ from homeassistant.core import callback
 from .const import (
     DOMAIN, DEFAULT_PORT, DEFAULT_SLAVE, DEFAULT_SCAN_INTERVAL,
     CONF_EXPERT_MODE, CONF_PARAM_INTERVAL, DEFAULT_PARAM_INTERVAL,
-    CONF_EXT_POWER, CONF_EXT_ENERGY,
+    CONF_EXT_POWER, CONF_EXT_ENERGY, CONF_WEATHER, CONF_ROOM,
 )
 from homeassistant.helpers import selector
 
@@ -114,6 +114,22 @@ class NextOptionsFlow(config_entries.OptionsFlow):
                     description={"suggested_value": self._config_entry.options.get(CONF_EXT_ENERGY)},
                 ): selector.EntitySelector(
                     selector.EntitySelectorConfig(domain="sensor", device_class="energy")
+                ),
+                # Stooklijn-correcties (fase 3)
+                vol.Optional(
+                    CONF_WEATHER,
+                    description={"suggested_value": self._config_entry.options.get(CONF_WEATHER)},
+                ): selector.EntitySelector(selector.EntitySelectorConfig(domain="weather")),
+                vol.Optional(
+                    CONF_ROOM,
+                    description={"suggested_value": self._config_entry.options.get(CONF_ROOM)},
+                ): selector.EntitySelector(
+                    selector.EntitySelectorConfig(
+                        filter=[
+                            selector.EntityFilterSelectorConfig(domain="sensor", device_class="temperature"),
+                            selector.EntityFilterSelectorConfig(domain="climate"),
+                        ]
+                    )
                 ),
             }
         )

@@ -23,6 +23,7 @@ from .const import (
     EXTRA_SENSORS_DISABLED_BY_DEFAULT,
 )
 from .coordinator import NextCoordinator
+from .control_entities import control_sensors
 
 
 def _safe_device_class(name: str | None):
@@ -72,6 +73,7 @@ async def async_setup_entry(
     # ── Homey-port fase 2: energie en COP ──
     entities += [NextDataSensor(coordinator, *spec) for spec in ENERGY_SENSORS]
 
+    entities += control_sensors(coordinator)
     async_add_entities(entities)
 
 

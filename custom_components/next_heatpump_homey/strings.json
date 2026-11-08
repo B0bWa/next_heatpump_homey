@@ -26,7 +26,35 @@
           "param_interval": "P/L-parameters opnieuw lezen elke (minuten)",
           "expert_mode": "Expertmodus: P/L-parameters schrijfbaar",
           "external_power_entity": "Externe kWh-meter: vermogen (optioneel)",
-          "external_energy_entity": "Externe kWh-meter: energie (optioneel)"
+          "external_energy_entity": "Externe kWh-meter: energie (optioneel)",
+          "weather_entity": "Weer-entiteit (voor windcorrectie, optioneel)",
+          "room_temperature_entity": "Binnentemperatuur (sensor of thermostaat, optioneel)"
+        }
+      }
+    }
+  },
+  "services": {
+    "register_scan": {
+      "name": "Registerscan",
+      "description": "Leest alle instellingsregisters (0x0100-0x03FF en 0x0800-0x08FF) en bewaart ze in /config/next_homey_scans. Duurt een paar minuten.",
+      "fields": {
+        "name": {
+          "name": "Naam",
+          "description": "Korte naam voor de scan, bijv. voor_nachtmodus."
+        }
+      }
+    },
+    "compare_scans": {
+      "name": "Scans vergelijken",
+      "description": "Toont welke registers verschillen tussen twee scans (standaard de laatste twee) als melding.",
+      "fields": {
+        "file_a": {
+          "name": "Bestand A",
+          "description": "Pad naar de eerste scan (optioneel)."
+        },
+        "file_b": {
+          "name": "Bestand B",
+          "description": "Pad naar de tweede scan (optioneel)."
         }
       }
     }

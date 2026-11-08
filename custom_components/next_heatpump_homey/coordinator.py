@@ -16,6 +16,7 @@ from .const import (
     DOMAIN,
     SENSOR_REGISTERS,
     STATUS_REGISTERS,
+    STATUS_REGISTER,
     NUMBER_REGISTERS,
     SWITCH_REGISTER,
     SELECT_REGISTERS,
@@ -170,6 +171,8 @@ class NextCoordinator(DataUpdateCoordinator):
         self.energy = EnergyTracker(hass, entry_id)
         self.ext_power_entity = ext_power_entity or None
         self.ext_energy_entity = ext_energy_entity or None
+        # Homey-port fase 3: stooklijn/nachtstand (wordt in __init__.py gezet)
+        self.controls = None
         self._param_every = max(1, round(param_interval * 60 / max(scan_interval, 1)))
         self._param_due = True
         # Blokken die de unit met een Modbus-foutmelding weigert (bijv. een
@@ -463,6 +466,10 @@ class NextCoordinator(DataUpdateCoordinator):
     async def _async_update_data(self) -> dict:
         try:
             data = await self.hass.async_add_executor_job(self._fetch_all)
+        except BusUnreachable as err:
+            raise UpdateFailed(
+                f"Warmtepomp niet bereikbaar ({err}). Staat de schakelaar op het TFT-display?"
+            ) from err
         except Exception as err:
             raise UpdateFailed(f"Error communicating with heatpump: {err}") from err
         # Homey-port fase 2: energieboekhouding en COP (in de event loop,
@@ -475,6 +482,12 @@ class NextCoordinator(DataUpdateCoordinator):
             ))
         except Exception:  # energie mag de gewone uitlezing nooit breken
             _LOGGER.exception("Fout in energie-/COP-berekening")
+        # Homey-port fase 3: stooklijn en nachtstand
+        if self.controls is not None:
+            try:
+                await self.controls.async_run(data)
+            except Exception:
+                _LOGGER.exception("Fout in stooklijn/nachtstand")
         return data
 
     def _external_value(self, entity_id: str | None, factors: dict) -> float | None:
@@ -524,6 +537,17 @@ class NextCoordinator(DataUpdateCoordinator):
         # cyclus — een busbotsing kan precies op de overgang tussen twee
         # cycli vallen, en dan willen we die telling laten doorlopen.
         try:
+            # ── Homey-port: eerst de statusregisters — tegelijk de test of de
+            #    pomp antwoordt. Geen antwoord (bijv. schakelaar op TFT terwijl
+            #    de EW11A nog spanning heeft) → cyclus meteen stoppen in plaats
+            #    van elk register te laten verlopen.
+            status_values = self._read_range(STATUS_BATCH_START, STATUS_BATCH_COUNT)
+            first_status = None
+            if status_values is None:
+                first_status = self._read_one(STATUS_REGISTER, attempts=1)
+                if first_status is None:
+                    raise BusUnreachable("pomp geeft geen antwoord op de RS485-bus")
+
             # ── Koelmiddeltype (alleen ter informatie) ──
             # Deze integratie is uitsluitend bedoeld voor de R290-uitvoering,
             # dus er wordt niet meer per koelmiddeltype vertakt/geschaald —
@@ -590,14 +614,19 @@ class NextCoordinator(DataUpdateCoordinator):
             # blok in één call, zodat ook status 2, fout 3, systeem 1 fout 2 en
             # de driverfouten meekomen. Lukt de batch niet, dan vallen we terug
             # op de oorspronkelijke losse reads.
-            status_values = self._read_range(STATUS_BATCH_START, STATUS_BATCH_COUNT)
             status_raw: dict[int, int | None] = {}
             if status_values is not None:
                 for i, val in enumerate(status_values):
                     status_raw[STATUS_BATCH_START + i] = val
             else:
+                # Homey-port: krijgen we ook op één los register geen antwoord,
+                # dan hangt de pomp niet aan de lijn (bijv. schakelaar op TFT
+                # terwijl de EW11A nog spanning heeft) → cyclus meteen stoppen
+                # in plaats van elk register te laten verlopen.
+                status_raw[STATUS_REGISTER] = first_status
                 for reg_address, _bits in STATUS_REGISTERS:
-                    status_raw[reg_address] = self._read_one(reg_address)
+                    if reg_address != STATUS_REGISTER:
+                        status_raw[reg_address] = self._read_one(reg_address)
             for reg_address, bits in STATUS_REGISTERS:
                 raw_status = status_raw.get(reg_address)
                 for mask, bit_name in bits:
@@ -762,6 +791,26 @@ class NextCoordinator(DataUpdateCoordinator):
             return None
         self._register_success()
         return values
+
+    def _read_raw(self, start_address: int, count: int) -> list[int] | None:
+        """Eén ruwe leespoging zonder retries of circuit breaker (registerscan)."""
+        time.sleep(0.15)
+        try:
+            with self._lock:
+                client = self._get_client()
+                result = client.read_holding_registers(
+                    address=start_address, count=count, device_id=self.slave
+                )
+        except Exception as err:
+            with self._lock:
+                self._client = None
+            if _is_connection_error(err):
+                raise BusUnreachable(str(err)) from err
+            return None
+        if hasattr(result, "isError") and result.isError():
+            return None
+        values = list(result.registers)
+        return values if len(values) == count else None
 
     def write_param(self, address: int, value: int) -> int | None:
         """Schrijf een P-/L-parameter (Homey-port) en lees hem direct terug.

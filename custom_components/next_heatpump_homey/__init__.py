@@ -1,9 +1,12 @@
 """Next Heatpump R290 — Homey-port (uitgebreide variant van Next_heatpump)."""
 from __future__ import annotations
 
+from homeassistant.components import persistent_notification
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST, CONF_PORT, CONF_SCAN_INTERVAL, Platform
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
+from homeassistant.exceptions import HomeAssistantError
+import voluptuous as vol
 
 from .const import (
     DOMAIN,
@@ -15,10 +18,14 @@ from .const import (
     DEFAULT_PARAM_INTERVAL,
     CONF_EXT_POWER,
     CONF_EXT_ENERGY,
+    CONF_WEATHER,
+    CONF_ROOM,
+    SCAN_DIR,
 )
+from .controls import Controls, Settings, compare_scans, latest_scans, save_scan, scan_registers
 from .coordinator import NextCoordinator
 
-PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR, Platform.NUMBER, Platform.SWITCH, Platform.SELECT, Platform.CLIMATE]
+PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR, Platform.NUMBER, Platform.SWITCH, Platform.SELECT, Platform.CLIMATE, Platform.TIME]
 
 CONF_SLAVE = "slave"
 
@@ -42,13 +49,73 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         ext_energy_entity=entry.options.get(CONF_EXT_ENERGY),
     )
     await coordinator.energy.async_load()
+    settings = Settings(hass, entry.entry_id)
+    await settings.async_load()
+    coordinator.controls = Controls(hass, coordinator, settings)
+    coordinator.controls.weather_entity = entry.options.get(CONF_WEATHER)
+    coordinator.controls.room_entity = entry.options.get(CONF_ROOM)
     await coordinator.async_config_entry_first_refresh()
 
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     # Opties gewijzigd → integratie herladen zodat de nieuwe waarden gelden
     entry.async_on_unload(entry.add_update_listener(_async_reload))
+    _register_services(hass)
     return True
+
+
+def _coordinators(hass: HomeAssistant) -> list[NextCoordinator]:
+    return list(hass.data.get(DOMAIN, {}).values())
+
+
+def _register_services(hass: HomeAssistant) -> None:
+    """Registerscan en vergelijken (Homey-port fase 3)."""
+    if hass.services.has_service(DOMAIN, "register_scan"):
+        return
+    scan_dir = hass.config.path(SCAN_DIR)
+
+    async def _scan(call: ServiceCall):
+        coordinators = _coordinators(hass)
+        if not coordinators:
+            raise HomeAssistantError("Integratie niet geladen")
+        coordinator = coordinators[0]
+        if not coordinator.last_update_success:
+            raise HomeAssistantError("Warmtepomp niet verbonden (staat de schakelaar op TFT?)")
+        registers = await hass.async_add_executor_job(scan_registers, coordinator)
+        path = await hass.async_add_executor_job(
+            save_scan, scan_dir, call.data.get("name", "scan"), registers
+        )
+        readable = sum(1 for v in registers.values() if v is not None)
+        return {"file": path, "registers_read": readable}
+
+    async def _compare(call: ServiceCall):
+        a, b = call.data.get("file_a"), call.data.get("file_b")
+        if not (a and b):
+            files = await hass.async_add_executor_job(latest_scans, scan_dir, 2)
+            if len(files) < 2:
+                raise HomeAssistantError("Er zijn nog geen twee scans om te vergelijken")
+            a, b = files
+        diffs = await hass.async_add_executor_job(compare_scans, a, b)
+        lines = [
+            f"- **{d['register']}** {d['known_as'] or '(onbekend register)'}: {d['before']} → {d['after']}"
+            for d in diffs
+        ] or ["Geen verschillen."]
+        persistent_notification.async_create(
+            hass, "\n".join(lines),
+            title="Next Homey – registerverschillen", notification_id="next_homey_scan_diff",
+        )
+        return {"file_a": a, "file_b": b, "differences": diffs}
+
+    hass.services.async_register(
+        DOMAIN, "register_scan", _scan,
+        schema=vol.Schema({vol.Optional("name", default="scan"): str}),
+        supports_response=SupportsResponse.OPTIONAL,
+    )
+    hass.services.async_register(
+        DOMAIN, "compare_scans", _compare,
+        schema=vol.Schema({vol.Optional("file_a"): str, vol.Optional("file_b"): str}),
+        supports_response=SupportsResponse.OPTIONAL,
+    )
 
 
 async def _async_reload(hass: HomeAssistant, entry: ConfigEntry) -> None:

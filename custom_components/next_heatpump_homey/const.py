@@ -464,7 +464,8 @@ def _hhi_sensor_spec(s: dict) -> tuple:
     """
     unit = s["unit"] or None
     if unit == "°C":
-        return (s["address"], s["name"], unit, "temperature", 1, True, -50, 150)
+        # -50 °C is de "geen sensor"-waarde van niet-aangesloten sensoren
+        return (s["address"], s["name"], unit, "temperature", 1, True, -40, 150)
     mult = s["multiply"]
     if mult not in (1, 0.1, 0.01):
         mult = 1
@@ -558,3 +559,8 @@ DEVICE_NAME = "Next Homey"
 # Homey-port fase 2: externe kWh-meter (optioneel) als bron voor stroomverbruik
 CONF_EXT_POWER = "external_power_entity"
 CONF_EXT_ENERGY = "external_energy_entity"
+
+# Homey-port fase 3: bronnen voor stooklijn-correcties (optioneel)
+CONF_WEATHER = "weather_entity"
+CONF_ROOM = "room_temperature_entity"
+SCAN_DIR = "next_homey_scans"
