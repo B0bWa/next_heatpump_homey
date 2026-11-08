@@ -11,7 +11,9 @@ from homeassistant.core import callback
 from .const import (
     DOMAIN, DEFAULT_PORT, DEFAULT_SLAVE, DEFAULT_SCAN_INTERVAL,
     CONF_EXPERT_MODE, CONF_PARAM_INTERVAL, DEFAULT_PARAM_INTERVAL,
+    CONF_EXT_POWER, CONF_EXT_ENERGY,
 )
+from homeassistant.helpers import selector
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -100,6 +102,19 @@ class NextOptionsFlow(config_entries.OptionsFlow):
                     CONF_EXPERT_MODE,
                     default=self._current(CONF_EXPERT_MODE, False),
                 ): bool,
+                # Externe kWh-meter: leeg laten = interne meting van de pomp
+                vol.Optional(
+                    CONF_EXT_POWER,
+                    description={"suggested_value": self._config_entry.options.get(CONF_EXT_POWER)},
+                ): selector.EntitySelector(
+                    selector.EntitySelectorConfig(domain="sensor", device_class="power")
+                ),
+                vol.Optional(
+                    CONF_EXT_ENERGY,
+                    description={"suggested_value": self._config_entry.options.get(CONF_EXT_ENERGY)},
+                ): selector.EntitySelector(
+                    selector.EntitySelectorConfig(domain="sensor", device_class="energy")
+                ),
             }
         )
         return self.async_show_form(step_id="init", data_schema=schema)

@@ -13,6 +13,8 @@ from .const import (
     CONF_EXPERT_MODE,
     CONF_PARAM_INTERVAL,
     DEFAULT_PARAM_INTERVAL,
+    CONF_EXT_POWER,
+    CONF_EXT_ENERGY,
 )
 from .coordinator import NextCoordinator
 
@@ -35,7 +37,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         scan_interval=_opt(entry, CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL),
         expert_mode=_opt(entry, CONF_EXPERT_MODE, False),
         param_interval=_opt(entry, CONF_PARAM_INTERVAL, DEFAULT_PARAM_INTERVAL),
+        entry_id=entry.entry_id,
+        ext_power_entity=entry.options.get(CONF_EXT_POWER),
+        ext_energy_entity=entry.options.get(CONF_EXT_ENERGY),
     )
+    await coordinator.energy.async_load()
     await coordinator.async_config_entry_first_refresh()
 
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
@@ -52,5 +58,6 @@ async def _async_reload(hass: HomeAssistant, entry: ConfigEntry) -> None:
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unloaded:
-        hass.data[DOMAIN].pop(entry.entry_id)
+        coordinator = hass.data[DOMAIN].pop(entry.entry_id)
+        await coordinator.energy.async_save()
     return unloaded

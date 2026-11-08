@@ -554,3 +554,7 @@ PARAM_BLOCKS = _param_blocks(PARAMETERS)
 # Apparaatnaam: entiteiten heten daardoor bijv. sensor.next_homey_water_outlet_temp_t7,
 # zodat ze nooit botsen met de entiteiten van de oorspronkelijke Next_heatpump.
 DEVICE_NAME = "Next Homey"
+
+# Homey-port fase 2: externe kWh-meter (optioneel) als bron voor stroomverbruik
+CONF_EXT_POWER = "external_power_entity"
+CONF_EXT_ENERGY = "external_energy_entity"

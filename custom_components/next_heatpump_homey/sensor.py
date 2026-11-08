@@ -69,6 +69,8 @@ async def async_setup_entry(
             ent._attr_entity_category = EntityCategory.DIAGNOSTIC
         entities.append(ent)
     entities.append(NextActiveFaultsSensor(coordinator))
+    # ── Homey-port fase 2: energie en COP ──
+    entities += [NextDataSensor(coordinator, *spec) for spec in ENERGY_SENSORS]
 
     async_add_entities(entities)
 
@@ -185,30 +187,15 @@ class NextCOPSensor(CoordinatorEntity, SensorEntity):
 
     @property
     def native_value(self) -> float | None:
+        # Homey-port fase 2: berekend in energy.py — gebruikt de externe
+        # kWh-meter als die is ingesteld, negeert ontdooien en stilstand.
+        return (self.coordinator.data or {}).get("COP")
+
+    @property
+    def extra_state_attributes(self):
         data = self.coordinator.data or {}
-        try:
-            raw = [data.get("Water Flow"), data.get("Water Inlet Temp. T6"),
-                   data.get("Water Outlet Temp. T7"), data.get("Unit Input Power")]
-            if any(v is None for v in raw):
-                return None
-            flow, t_in, t_out, electrical_kw = (float(v) for v in raw)
-            if electrical_kw < 0.2:
-                # Compressor niet actief genoeg (opstart/stop/standby) —
-                # bij zo'n laag vermogen is elke COP-berekening ruis.
-                return None
-            delta_t = t_out - t_in
-            if delta_t <= 0:
-                return None
-            thermal_kw = flow * delta_t * 4.186 / 60
-            cop = thermal_kw / electrical_kw
-            if cop <= 0 or cop > 10:
-                # Fysisch onrealistisch voor een lucht/water-warmtepomp —
-                # negeren i.p.v. als geldige meting doorgeven.
-                return None
-            return round(cop, 2)
-        except (TypeError, ValueError):
-            return None
-            
+        return {"method": data.get("COP Method"), "power_source": data.get("Electrical Power Source")}
+
     @property
     def device_info(self):
         return {
@@ -565,6 +552,69 @@ class NextActiveFaultsSensor(CoordinatorEntity, SensorEntity):
     def extra_state_attributes(self):
         faults = self.coordinator.data.get("Active Faults") or []
         return {"faults": faults, "summary": ", ".join(faults) if faults else "Geen"}
+
+    @property
+    def device_info(self):
+        return {
+            "identifiers": {(DOMAIN, self.coordinator.config_entry.entry_id)},
+            "name": DEVICE_NAME,
+            "manufacturer": "Heative",
+            "model": "",
+        }
+
+
+# (sleutel in coordinator.data, naam, eenheid, device_class, state_class, icoon, attributen)
+ENERGY_SENSORS = [
+    ("Electrical Power Used", "Electrical Power Used", "kW", SensorDeviceClass.POWER,
+     SensorStateClass.MEASUREMENT, "mdi:flash", ("Electrical Power Source",)),
+    ("Heat Produced", "Heat Produced", "kWh", SensorDeviceClass.ENERGY,
+     SensorStateClass.TOTAL_INCREASING, "mdi:radiator", ()),
+    ("Defrost Heat", "Defrost Heat", "kWh", SensorDeviceClass.ENERGY,
+     SensorStateClass.TOTAL_INCREASING, "mdi:snowflake-melt", ()),
+    ("Electrical Energy", "Electrical Energy", "kWh", SensorDeviceClass.ENERGY,
+     SensorStateClass.TOTAL_INCREASING, "mdi:lightning-bolt", ("Electrical Power Source",)),
+    ("COP 1h", "COP 1h", None, None, SensorStateClass.MEASUREMENT, "mdi:chart-line", ()),
+    ("COP 24h", "COP 24h", None, None, SensorStateClass.MEASUREMENT, "mdi:chart-line", ()),
+    ("COP 7d", "COP 7d", None, None, SensorStateClass.MEASUREMENT, "mdi:chart-line", ()),
+    ("COP 30d", "COP 30d", None, None, SensorStateClass.MEASUREMENT, "mdi:chart-line", ()),
+    ("COP Today", "COP Today", None, None, SensorStateClass.MEASUREMENT, "mdi:calendar-today", ()),
+    ("SPF Season", "SPF Season", None, None, SensorStateClass.MEASUREMENT, "mdi:sun-snowflake-variant",
+     ("Season Heat", "Season Electrical Energy")),
+    ("SCOP", "SCOP (EN 14825)", None, None, SensorStateClass.MEASUREMENT, "mdi:certificate-outline",
+     ("SCOP Bins",)),
+    ("Defrost Count", "Defrost Count", None, None, SensorStateClass.TOTAL_INCREASING, "mdi:snowflake-alert", ()),
+    ("Defrosts Today", "Defrosts Today", None, None, SensorStateClass.MEASUREMENT, "mdi:snowflake", ()),
+    ("Defrost Time", "Defrost Time", "min", SensorDeviceClass.DURATION,
+     SensorStateClass.TOTAL_INCREASING, "mdi:timer-snowflake", ()),
+]
+
+
+class NextDataSensor(CoordinatorEntity, SensorEntity):
+    """Homey-port: sensor die een berekende waarde uit coordinator.data toont."""
+    _attr_has_entity_name = True
+
+    def __init__(self, coordinator, key, name, unit, device_class, state_class, icon, attr_keys):
+        super().__init__(coordinator)
+        slug = key.lower().replace(" ", "_")
+        self._attr_unique_id = f"{coordinator.config_entry.entry_id}_energy_{slug}"
+        self._attr_name = name
+        self._attr_native_unit_of_measurement = unit
+        self._attr_device_class = device_class
+        self._attr_state_class = state_class
+        self._attr_icon = icon
+        self._key = key
+        self._attr_keys = attr_keys
+
+    @property
+    def native_value(self):
+        return (self.coordinator.data or {}).get(self._key)
+
+    @property
+    def extra_state_attributes(self):
+        if not self._attr_keys:
+            return None
+        data = self.coordinator.data or {}
+        return {k.lower().replace(" ", "_"): data.get(k) for k in self._attr_keys}
 
     @property
     def device_info(self):

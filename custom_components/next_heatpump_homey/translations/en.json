@@ -24,7 +24,9 @@
         "data": {
           "scan_interval": "Scan interval (seconds)",
           "param_interval": "Re-read P/L parameters every (minutes)",
-          "expert_mode": "Expert mode: P/L parameters writable"
+          "expert_mode": "Expert mode: P/L parameters writable",
+          "external_power_entity": "External energy meter: power (optional)",
+          "external_energy_entity": "External energy meter: energy (optional)"
         }
       }
     }

@@ -1,5 +1,15 @@
 # Wijzigingen
 
+## 0.2.0 — 8-11-2026 (fase 2: COP en energie)
+
+- Momentane COP rekent nu met de externe kWh-meter als die is ingesteld, en slaat ontdooien en stilstand over.
+- Nieuwe tellers: geleverde warmte, ontdooiwarmte en stroomverbruik (kWh).
+- Rollende COP over 1 uur, 24 uur, 7 dagen en 30 dagen, plus COP van vandaag.
+- Seizoensrendement (SPF) sinds 1 oktober en SCOP volgens EN 14825.
+- Aantal ontdooicycli (totaal en vandaag) en totale ontdooitijd.
+- Opties: externe vermogens- en energie-entiteit kiezen.
+- Warmte wordt met de lagere warmtecapaciteit berekend als P254 op antivries staat.
+
 ## 0.1.1 — 8-11-2026
 
 - Waarschuwing "provides the deprecated _attr_temperature_unit" opgelost (nieuwe temperatuur-API van Home Assistant 2026.11; werkt ook nog op oudere versies).

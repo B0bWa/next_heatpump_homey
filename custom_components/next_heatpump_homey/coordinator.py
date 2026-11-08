@@ -8,6 +8,7 @@ import threading
 import time
 from datetime import timedelta
 
+from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
@@ -48,6 +49,8 @@ from .const import (
     DEFAULT_PARAM_INTERVAL,
     param_key,
 )
+
+from .energy import EnergyTracker
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -157,10 +160,16 @@ _NUMBER_RUNS = _contiguous_runs(
 class NextCoordinator(DataUpdateCoordinator):
 
     def __init__(self, hass, host, port, slave, scan_interval,
-                 expert_mode: bool = False, param_interval: int = DEFAULT_PARAM_INTERVAL):
+                 expert_mode: bool = False, param_interval: int = DEFAULT_PARAM_INTERVAL,
+                 entry_id: str = "default", ext_power_entity: str | None = None,
+                 ext_energy_entity: str | None = None):
         # Homey-port: expertmodus (schrijven van P-/L-parameters) en hoe vaak
         # (in minuten) alle P-/L-parameters opnieuw worden gelezen.
         self.expert_mode = expert_mode
+        # Homey-port fase 2: energie/COP, optioneel met externe kWh-meter
+        self.energy = EnergyTracker(hass, entry_id)
+        self.ext_power_entity = ext_power_entity or None
+        self.ext_energy_entity = ext_energy_entity or None
         self._param_every = max(1, round(param_interval * 60 / max(scan_interval, 1)))
         self._param_due = True
         # Blokken die de unit met een Modbus-foutmelding weigert (bijv. een
@@ -453,9 +462,38 @@ class NextCoordinator(DataUpdateCoordinator):
 
     async def _async_update_data(self) -> dict:
         try:
-            return await self.hass.async_add_executor_job(self._fetch_all)
+            data = await self.hass.async_add_executor_job(self._fetch_all)
         except Exception as err:
             raise UpdateFailed(f"Error communicating with heatpump: {err}") from err
+        # Homey-port fase 2: energieboekhouding en COP (in de event loop,
+        # omdat de externe meter een HA-entiteit is)
+        try:
+            data.update(self.energy.process(
+                data,
+                self._external_value(self.ext_power_entity, {"W": 0.001, "kW": 1.0}),
+                self._external_value(self.ext_energy_entity, {"Wh": 0.001, "kWh": 1.0, "MWh": 1000.0}),
+            ))
+        except Exception:  # energie mag de gewone uitlezing nooit breken
+            _LOGGER.exception("Fout in energie-/COP-berekening")
+        return data
+
+    def _external_value(self, entity_id: str | None, factors: dict) -> float | None:
+        """Waarde van een externe HA-entiteit, omgerekend naar kW of kWh."""
+        if not entity_id:
+            return None
+        state = self.hass.states.get(entity_id)
+        if state is None or state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN, ""):
+            return None
+        try:
+            value = float(state.state)
+        except ValueError:
+            return None
+        unit = state.attributes.get("unit_of_measurement")
+        factor = factors.get(unit)
+        if factor is None:
+            _LOGGER.debug("Onbekende eenheid %s voor %s — aangenomen basis-eenheid", unit, entity_id)
+            factor = 1.0
+        return value * factor
 
     def _fetch_all(self) -> dict:
         """Eén pollcyclus: lees verse data en vul mislukte/overgeslagen

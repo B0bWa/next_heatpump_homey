@@ -24,7 +24,9 @@
         "data": {
           "scan_interval": "Scaninterval (seconden)",
           "param_interval": "P/L-parameters opnieuw lezen elke (minuten)",
-          "expert_mode": "Expertmodus: P/L-parameters schrijfbaar"
+          "expert_mode": "Expertmodus: P/L-parameters schrijfbaar",
+          "external_power_entity": "Externe kWh-meter: vermogen (optioneel)",
+          "external_energy_entity": "Externe kWh-meter: energie (optioneel)"
         }
       }
     }

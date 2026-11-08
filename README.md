@@ -34,6 +34,31 @@ Alles van Next_heatpump, plus:
 
 Blokken die jouw unit/firmware niet kent, worden na één poging onthouden en overgeslagen.
 
+## Fase 2 — COP en energie
+
+| Entiteit | Wat |
+|---|---|
+| `COP` | Momentane COP. Alleen bij draaiende compressor, niet tijdens ontdooien, en alleen tussen 0,5 en 8. Attribuut `method` toont de bron. |
+| `Electrical Power Used` | Het vermogen waarmee gerekend wordt: externe kWh-meter als die is ingesteld, anders *Unit Input Power* van de pomp. |
+| `Heat Produced` | Geleverde warmte in kWh (totaalteller, bruikbaar in het Energie-dashboard of een *utility meter*). |
+| `Defrost Heat` | Warmte die tijdens ontdooien aan het water is onttrokken. |
+| `Electrical Energy` | Stroomverbruik in kWh (van de externe meter of uit het vermogen berekend). |
+| `COP 1h / 24h / 7d / 30d` | Rollende COP: netto warmte ÷ stroom in die periode. Blijft leeg tot er genoeg historie is. |
+| `COP Today` | Sinds middernacht. |
+| `SPF Season` | Gemeten seizoensrendement sinds 1 oktober (stookseizoen 1 okt – 15 mei). |
+| `SCOP (EN 14825)` | COP per buitentemperatuurklasse, gewogen volgens EN 14825 (gemiddeld klimaat). Vergelijkbaar met het energielabel. Attribuut `scop_bins` toont de klassen. |
+| `Defrost Count / Defrosts Today / Defrost Time` | Aantal ontdooicycli en totale ontdooitijd. |
+
+**Rekenwijze.** Warmte = debiet × cp × (T7 − T6), met cp = 4,186 (water) of 3,85 als P254 op
+antivries staat. Periode-COP's zijn *energiegewogen* (totale netto warmte ÷ totale stroom in die
+periode), inclusief stand-by en ontdooien: het eerlijke systeemrendement. Als de compressor stilstaat
+telt de warmte als 0, omdat de temperaturen in hele graden komen en ΔT anders tussen 0 en 1 °C
+springt. De tellers en historie worden bewaard over herstarts heen.
+
+**Externe kWh-meter.** Kies in de opties een vermogens- en/of energie-entiteit (bijv. een
+PC311-Z-TY via Zigbee2MQTT). W/kW en Wh/kWh worden automatisch omgerekend. Valt de meter even weg,
+dan rekent de integratie tijdelijk met de interne meting zonder dubbel te tellen.
+
 ### Expertmodus
 
 P- en L-parameters zijn standaard **alleen-lezen**. Schrijven kan pas na het aanzetten van
@@ -73,11 +98,12 @@ Updates: dezelfde truc, of kopieer de map `custom_components/next_heatpump_homey
 | Scaninterval | 30 s |
 | P/L-parameters opnieuw lezen | elke 60 min (en direct na een schrijfactie) |
 | Expertmodus | uit |
+| Externe kWh-meter (vermogen / energie) | geen — interne meting van de pomp |
 
 ## Roadmap
 
 1. ✅ Registerbasis (deze versie)
-2. COP & energie — rollende COP (uur/dag/week), SCOP, energieboekhouding met een externe kWh-meter als bron
+2. ✅ COP & energie — rollende COP, SCOP, energieboekhouding met een externe kWh-meter als bron
 3. Stooklijn — DIY-stooklijn L27–L29, windcorrectie, binnentemperatuur
 4. Slimme regeling — gebouwmodel, PI-regelaar, voorverwarmen, weersverwachting (energieprijs standaard uit)
 5. Rapportage & diagnose
