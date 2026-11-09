@@ -229,6 +229,7 @@ def control_switches(coordinator):
         ControlSwitch(coordinator, "curve_enabled", "Heating Curve Control", "mdi:chart-bell-curve"),
         ControlSwitch(coordinator, "night_enabled", "Night Mode", "mdi:weather-night"),
         ControlSwitch(coordinator, "price_enabled", "Price Optimization", "mdi:cash-clock"),
+        ControlSwitch(coordinator, "follow_thermostat", "Follow Thermostat Setpoint", "mdi:thermostat"),
     ]
 
 

@@ -246,8 +246,15 @@ class Adaptive:
 
     # ── invoer ──
     def _solar_kw(self) -> float:
+        """Zonmaat voor het gebouwmodel (eenheid doet er niet toe: het model leert de factor).
+
+        1. Opwekvermogen van zonnepanelen (als ingesteld) — goed bruikbaar als
+           de panelen in de buurt liggen, ook al zitten ze niet op dit huis.
+        2. Anders een schatting uit de zonnestand (sun.sun) en de bewolking van
+           de weer-entiteit (Kasten-Czeplak), schaal 0–1.
+        """
         if not self.solar_entity:
-            return 0.0
+            return self._solar_estimate()
         state = self.hass.states.get(self.solar_entity)
         if state is None or state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN, ""):
             return 0.0
@@ -257,6 +264,46 @@ class Adaptive:
             return 0.0
         unit = state.attributes.get("unit_of_measurement")
         return max(0.0, value / 1000 if unit == "W" else value)
+
+    def _solar_estimate(self) -> float:
+        sun = self.hass.states.get("sun.sun")
+        if sun is None:
+            return 0.0
+        try:
+            elevation = float(sun.attributes.get("elevation", 0))
+        except (TypeError, ValueError):
+            return 0.0
+        if elevation <= 0:
+            return 0.0
+        clear = math.sin(math.radians(elevation))
+        weather = self.hass.states.get(self.controls.weather_entity) if self.controls.weather_entity else None
+        cloud = None
+        if weather is not None:
+            try:
+                cloud = float(weather.attributes.get("cloud_coverage"))
+            except (TypeError, ValueError):
+                cloud = None
+        if cloud is None:
+            return clear * 0.5          # geen bewolkingsdata: half-bewolkt aannemen
+        return clear * (1 - 0.75 * (cloud / 100) ** 3.4)
+
+    def thermostat(self) -> tuple[float | None, bool | None]:
+        """(setpoint, vraagt warmte) van de kamerthermostaat, als dat een climate-entiteit is."""
+        entity = self.controls.room_entity
+        if not entity or not entity.startswith("climate."):
+            return None, None
+        state = self.hass.states.get(entity)
+        if state is None:
+            return None, None
+        try:
+            setpoint = float(state.attributes.get("temperature"))
+        except (TypeError, ValueError):
+            setpoint = None
+        action = state.attributes.get("hvac_action")
+        demand = None if action is None else action in ("heating", "preheating")
+        if state.state == "off":
+            demand = False
+        return setpoint, demand
 
     @staticmethod
     def boiler_active(data: dict) -> tuple[bool, str]:
@@ -397,6 +444,12 @@ class Adaptive:
         from .controls import _parse_time, in_window  # noqa: PLC0415 (circulaire import)
 
         s = self.controls.settings
+        if s.get("follow_thermostat"):
+            setpoint, _demand = self.thermostat()
+            if setpoint is not None:
+                # De thermostaat (bijv. EMOS) heeft zijn eigen programma en
+                # schakelt de pomp zelf: geen eigen schema of voorverwarmen.
+                return setpoint, False, None
         comfort = float(s.get("room_target"))
         setback = float(s.get("setback_temp"))
         start, end = _parse_time(s.get("comfort_start")), _parse_time(s.get("comfort_end"))
@@ -439,6 +492,21 @@ class Adaptive:
             offset = 0.0
         return offset, {"price_status": "ok", "price_now": current,
                         "price_rank_pct": round(rank * 100), "price_points": len(horizon)}
+
+    def _pump_stopped_by_thermostat(self, data: dict) -> bool:
+        """Staat de pomp stil omdat de kamerthermostaat geen warmte vraagt?
+
+        Dan heeft bijregelen geen zin (de aanvoer doet er even niet toe) en
+        zou het I-deel alleen maar weglopen.
+        """
+        _setpoint, demand = self.thermostat()
+        if demand is not None:
+            return not demand
+        return bool(
+            (data.get("Compressor Running Frequency") or 0) <= 0
+            and (data.get("Running Status: Unit Waiting for Operation")
+                 or data.get("Running Status: Shutdown after Reaching Temp."))
+        )
 
     # ── regelaar ──
     def _control(self, now: datetime, data: dict, indoor, curve_info: dict) -> dict:
@@ -484,6 +552,8 @@ class Adaptive:
             pause = "ontdooien"
         elif data.get("Mode") not in HEATING_MODES:
             pause = f"modus {data.get('Mode')}"
+        elif self._pump_stopped_by_thermostat(data):
+            pause = "thermostaat heeft de pomp uitgezet"
         elif abs(error) <= INTEGRATION_THRESHOLD:
             pause = "binnen marge"
         elif (current is not None and self.last_rec is not None

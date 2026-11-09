@@ -59,6 +59,8 @@ class FakeControls:
         self.settings.get = lambda k: self.settings.values.get(k)
         self.settings.set = lambda k, v: self.settings.values.__setitem__(k, v)
         self.indoor = 20.0
+        self.room_entity = None
+        self.weather_entity = None
 
     def _room_temperature(self):
         return self.indoor
@@ -196,3 +198,38 @@ async def test_integration_active_writes(hass, fake_modbus):
     assert (0x0314, 0) in fake_modbus.writes
     assert hass.states.get("binary_sensor.next_homey_boiler_possibly_active") is not None
     assert hass.states.get("sensor.next_homey_building_time_constant").state == "unknown"
+
+
+async def test_follows_emos_and_pauses_when_it_switches_pump_off(hass):
+    c = FakeControls(hass)
+    c.room_entity = "climate.emos"
+    c.weather_entity = None
+    hass.states.async_set("climate.emos", "heat",
+                          {"current_temperature": 19.8, "temperature": 20.0, "hvac_action": "heating"})
+    c._room_temperature = lambda: 19.8
+    a = Adaptive(hass, c, "t6")
+    c.settings.set("adaptive_mode", "Actief")
+    now = datetime(2026, 12, 1, 3, 0, tzinfo=TZ)          # 's nachts: eigen schema zou setback geven
+    info = a.process(pump(), now, CURVE)
+    assert info["target_indoor"] == 20.0                   # setpoint van de EMOS
+    assert info["integral_paused"] is None
+    # EMOS bereikt temperatuur en zet de pomp uit → I-deel pauzeert
+    hass.states.async_set("climate.emos", "heat",
+                          {"current_temperature": 19.8, "temperature": 20.0, "hvac_action": "idle"})
+    a._last_cycle = 0
+    info = a.process(pump(freq=0, **{"Temp. Set Heating": a.last_rec}), now + timedelta(minutes=5), CURVE)
+    assert info["integral_paused"] == "thermostaat heeft de pomp uitgezet"
+
+
+async def test_solar_estimate_without_panels(hass):
+    c = FakeControls(hass)
+    c.room_entity = None
+    c.weather_entity = "weather.thuis"
+    a = Adaptive(hass, c, "t7")
+    hass.states.async_set("sun.sun", "above_horizon", {"elevation": 30})
+    hass.states.async_set("weather.thuis", "sunny", {"cloud_coverage": 0})
+    assert a._solar_kw() == pytest.approx(0.5, abs=0.01)    # sin(30°)
+    hass.states.async_set("weather.thuis", "cloudy", {"cloud_coverage": 100})
+    assert a._solar_kw() == pytest.approx(0.125, abs=0.01)
+    hass.states.async_set("sun.sun", "below_horizon", {"elevation": -5})
+    assert a._solar_kw() == 0.0

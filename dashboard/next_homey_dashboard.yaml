@@ -225,6 +225,8 @@ views:
         entities:
           - entity: select.next_homey_adaptive_control
             name: Stand (Uit / Meekijken / Actief)
+          - entity: switch.next_homey_follow_thermostat_setpoint
+            name: Doel = setpoint thermostaat
           - entity: sensor.next_homey_adaptive_setpoint
             name: Advies aanvoer
           - type: attribute
@@ -258,7 +260,7 @@ views:
             name: Setpoint pomp
 
       - type: entities
-        title: Schema
+        title: Schema (alleen als thermostaat-volgen uit staat)
         show_header_toggle: false
         entities:
           - entity: number.next_homey_heating_curve_room_target

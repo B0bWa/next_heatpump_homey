@@ -1,5 +1,11 @@
 # Wijzigingen
 
+## 0.4.1 — 9-11-2026
+
+- Adaptieve regeling volgt het setpoint van een kamerthermostaat (climate-entiteit) met de nieuwe schakelaar "Follow Thermostat Setpoint" (standaard aan).
+- I-deel pauzeert zolang de thermostaat de pomp heeft uitgezet.
+- Zonder zonnepanelen-sensor schat het gebouwmodel de zon uit de zonnestand en de bewolking van de weer-entiteit.
+
 ## 0.4.0 — 9-11-2026 (fase 4: slimme regeling)
 
 - Adaptieve regeling op binnentemperatuur met de standen Uit, Meekijken en Actief.

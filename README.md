@@ -127,7 +127,14 @@ voor radiatoren). Het I-deel bouwt alleen op als het verschil > 0,1 °C is, en p
 afremmen, buiten de verwarmingsmodus, op de grenzen en als het setpoint met de hand is gewijzigd.
 Binnen 0,2 °C van het doel wordt naar beneden afgerond (zuinige kant).
 
-**Schema en voorverwarmen.** Comforttemperatuur tussen *Comfort Start* en *Comfort End*, daarbuiten de
+**Kamerthermostaat die de pomp schakelt (bijv. EMOS).** Is de binnentemperatuur een `climate`-entiteit en
+staat *Follow Thermostat Setpoint* aan (standaard), dan is het **setpoint van de thermostaat** het doel. Het
+eigen schema en voorverwarmen worden dan niet gebruikt — dat doet het programma van de thermostaat. Zolang de
+thermostaat de pomp heeft uitgezet (`hvac_action` = idle, of de pomp staat stil en wacht), pauzeert het I-deel.
+De regeling stuurt dan alleen de aanvoertemperatuur: zo laag als nodig, zodat de pomp lange, zuinige runs maakt
+en de thermostaat zo min mogelijk aan/uit hoeft.
+
+**Schema en voorverwarmen** (alleen zonder thermostaat-volgen). Comforttemperatuur tussen *Comfort Start* en *Comfort End*, daarbuiten de
 verlaagde temperatuur (gelijk aan comfort = geen verlaging). Voor de comfortstart rekent het gebouwmodel uit
 hoe lang opwarmen duurt en begint op tijd (max. 8 uur; zonder model 1 uur per °C).
 
@@ -135,7 +142,9 @@ hoe lang opwarmen duurt en begint op tijd (max. 8 uur; zonder model 1 uur per °
 1,5 °C per cyclus omlaag, maximaal 2 uur.
 
 **Gebouwmodel.** Leert per uur uit binnen-/buitentemperatuur, geleverde warmte (vertraagd voor de
-radiatoren) en optioneel zon (opwekvermogen panelen, in de opties): warmtecapaciteit, warmteverlies (W/K) en
+radiatoren) en zon. Zonbron: het opwekvermogen van zonnepanelen (in de opties; ze hoeven niet op dit huis
+te liggen, als ze maar in de buurt zijn), of anders een schatting uit de zonnestand (`sun.sun`) en de bewolking
+van de weer-entiteit: warmtecapaciteit, warmteverlies (W/K) en
 de tijdconstante. Na ± 48 bruikbare uren klaar. Het leren **pauzeert** als de CV-ketel kan bijspringen:
 via de relaisuitgang van de pomp als die leesbaar is, anders zolang de buitentemperatuur onder P22
 (*Electric Heater Allow Start Temp.*) ligt. `binary_sensor.next_homey_boiler_possibly_active` toont dit.
