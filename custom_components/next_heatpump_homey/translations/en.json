@@ -28,7 +28,9 @@
           "external_power_entity": "External energy meter: power (optional)",
           "external_energy_entity": "External energy meter: energy (optional)",
           "weather_entity": "Weather entity (for wind correction, optional)",
-          "room_temperature_entity": "Room temperature (sensor or thermostat, optional)"
+          "room_temperature_entity": "Room temperature (sensor or thermostat, optional)",
+          "solar_power_entity": "Solar panel power (optional)",
+          "price_entity": "Price sensor with price list (optional)"
         }
       }
     }
@@ -57,6 +59,10 @@
           "description": "Path to the second scan (optional)."
         }
       }
+    },
+    "reset_building_model": {
+      "name": "Reset building model",
+      "description": "Clears the learned building model; it starts learning again."
     }
   }
 }

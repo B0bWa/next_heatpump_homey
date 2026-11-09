@@ -12,3 +12,4 @@ compare_scans:
     file_b:
       selector:
         text:
+reset_building_model:

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from homeassistant.components.binary_sensor import BinarySensorDeviceClass, BinarySensorEntity
 from homeassistant.components.number import NumberDeviceClass, NumberEntity, NumberMode
+from homeassistant.components.select import SelectEntity
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
 from homeassistant.components.switch import SwitchEntity
 from homeassistant.components.time import TimeEntity
@@ -14,6 +15,7 @@ from homeassistant.const import EntityCategory
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DEVICE_NAME, DOMAIN
+from .adaptive import MODES
 from .controls import _parse_time
 
 
@@ -37,6 +39,9 @@ class _ControlBase(CoordinatorEntity):
         return self.coordinator.controls.settings
 
     async def _changed(self) -> None:
+        # Instelling gewijzigd → adaptieve regeling direct opnieuw laten rekenen
+        if getattr(self.coordinator.controls, "adaptive", None) is not None:
+            self.coordinator.controls.adaptive._last_cycle = 0
         self.async_write_ha_state()
         if self.coordinator.last_update_success:
             await self.coordinator.async_request_refresh()
@@ -99,6 +104,65 @@ class ControlTime(_ControlBase, TimeEntity):
         await self._changed()
 
 
+class ControlSelect(_ControlBase, SelectEntity):
+    def __init__(self, coordinator, key, name, icon, options):
+        super().__init__(coordinator, key, name, icon)
+        self._attr_options = list(options)
+
+    @property
+    def current_option(self):
+        return self._settings.get(self._key)
+
+    async def async_select_option(self, option: str) -> None:
+        self._settings.set(self._key, option)
+        await self._changed()
+
+
+class AdaptiveSensor(_ControlBase, SensorEntity):
+    """Fase 4: advies-setpoint van de adaptieve regeling, met alle tussenstappen."""
+    _attr_native_unit_of_measurement = "°C"
+    _attr_device_class = SensorDeviceClass.TEMPERATURE
+    _attr_state_class = SensorStateClass.MEASUREMENT
+
+    @property
+    def available(self) -> bool:
+        return self.coordinator.last_update_success
+
+    @property
+    def native_value(self):
+        return self.coordinator.controls.adaptive.info.get("recommendation")
+
+    @property
+    def extra_state_attributes(self):
+        return {k: v for k, v in self.coordinator.controls.adaptive.info.items() if k != "recommendation"}
+
+
+class BuildingSensor(_ControlBase, SensorEntity):
+    """Fase 4: eigenschappen van het geleerde gebouwmodel."""
+    _attr_state_class = SensorStateClass.MEASUREMENT
+
+    def __init__(self, coordinator, key, name, icon, unit, info_key):
+        super().__init__(coordinator, key, name, icon)
+        self._attr_native_unit_of_measurement = unit
+        self._info_key = info_key
+
+    @property
+    def native_value(self):
+        adaptive = self.coordinator.controls.adaptive
+        if self._info_key == "preheat_minutes":
+            hours = adaptive.info.get("preheat_hours")
+            return round(hours * 60) if hours is not None else None
+        if not adaptive.model_info.get("ready"):
+            return None
+        return adaptive.model_info.get(self._info_key)
+
+    @property
+    def extra_state_attributes(self):
+        if self._info_key == "time_constant_h":
+            return dict(self.coordinator.controls.adaptive.model_info)
+        return None
+
+
 class CurveSetpointSensor(_ControlBase, SensorEntity):
     """Wat de stooklijn nu als aanvoertemperatuur berekent (ook als hij uit staat)."""
     _attr_native_unit_of_measurement = "°C"
@@ -128,6 +192,23 @@ class NightActiveSensor(_ControlBase, BinarySensorEntity):
         return {"saved_settings": self._settings.get("night_saved")}
 
 
+class BoilerSensor(_ControlBase, BinarySensorEntity):
+    """Fase 4: kan de CV-ketel nu warmte leveren (leren pauzeert dan)."""
+    _attr_device_class = BinarySensorDeviceClass.HEAT
+
+    @property
+    def available(self) -> bool:
+        return self.coordinator.last_update_success
+
+    @property
+    def is_on(self) -> bool:
+        return bool((self.coordinator.data or {}).get("Boiler Possibly Active"))
+
+    @property
+    def extra_state_attributes(self):
+        return {"detection": (self.coordinator.data or {}).get("Boiler Detection")}
+
+
 class PumpConnectedSensor(_ControlBase, BinarySensorEntity):
     """Aan = HA (EW11A) praat met de pomp; uit = niet bereikbaar (bijv. TFT-stand)."""
     _attr_device_class = BinarySensorDeviceClass.CONNECTIVITY
@@ -147,7 +228,12 @@ def control_switches(coordinator):
     return [
         ControlSwitch(coordinator, "curve_enabled", "Heating Curve Control", "mdi:chart-bell-curve"),
         ControlSwitch(coordinator, "night_enabled", "Night Mode", "mdi:weather-night"),
+        ControlSwitch(coordinator, "price_enabled", "Price Optimization", "mdi:cash-clock"),
     ]
+
+
+def control_selects(coordinator):
+    return [ControlSelect(coordinator, "adaptive_mode", "Adaptive Control", "mdi:brain", MODES)]
 
 
 def control_numbers(coordinator):
@@ -164,8 +250,19 @@ def control_numbers(coordinator):
                       "°C per 10 km/h", 0, 2, 0.1),
         ControlNumber(coordinator, "room_factor", "Heating Curve Room Correction", "mdi:home-thermometer",
                       "°C per °C", 0, 5, 0.5),
-        ControlNumber(coordinator, "room_target", "Heating Curve Room Target", "mdi:home-thermometer-outline",
+        ControlNumber(coordinator, "room_target", "Comfort Temperature", "mdi:home-thermometer-outline",
                       "°C", 15, 25, 0.5, True),
+        ControlNumber(coordinator, "setback_temp", "Setback Temperature", "mdi:home-thermometer",
+                      "°C", 12, 25, 0.5, True),
+        ControlNumber(coordinator, "pi_kp", "Adaptive Gain (Kp)", "mdi:tune", "K/K", 0.5, 10, 0.5),
+        ControlNumber(coordinator, "pi_ti", "Adaptive Integral Time", "mdi:timer-cog-outline", "h", 0.5, 24, 0.5),
+        ControlNumber(coordinator, "coast_threshold", "Adaptive Coast Threshold", "mdi:thermometer-minus",
+                      "°C", 0, 3, 0.1),
+        ControlNumber(coordinator, "price_boost", "Price Cheap Hours Boost", "mdi:cash-plus", "°C", 0, 2, 0.1),
+        ControlNumber(coordinator, "price_reduce", "Price Expensive Hours Reduction", "mdi:cash-minus",
+                      "°C", 0, 2, 0.1),
+        ControlNumber(coordinator, "price_fraction", "Price Cheap/Expensive Share", "mdi:percent",
+                      "%", 5, 45, 5),
         ControlNumber(coordinator, "night_max_freq", "Night Mode Max Compressor Frequency",
                       "mdi:sine-wave", "Hz", 20, 70, 1),
         ControlNumber(coordinator, "night_max_fan", "Night Mode Max Fan Frequency",
@@ -177,15 +274,26 @@ def control_times(coordinator):
     return [
         ControlTime(coordinator, "night_start", "Night Mode Start", "mdi:weather-sunset-down"),
         ControlTime(coordinator, "night_end", "Night Mode End", "mdi:weather-sunset-up"),
+        ControlTime(coordinator, "comfort_start", "Comfort Start", "mdi:home-clock"),
+        ControlTime(coordinator, "comfort_end", "Comfort End", "mdi:home-clock-outline"),
     ]
 
 
 def control_sensors(coordinator):
-    return [CurveSetpointSensor(coordinator, "curve_setpoint", "Heating Curve Setpoint", "mdi:chart-bell-curve")]
+    return [
+        CurveSetpointSensor(coordinator, "curve_setpoint", "Heating Curve Setpoint", "mdi:chart-bell-curve"),
+        AdaptiveSensor(coordinator, "adaptive_setpoint", "Adaptive Setpoint", "mdi:brain"),
+        BuildingSensor(coordinator, "building_tau", "Building Time Constant", "mdi:home-clock", "h",
+                       "time_constant_h"),
+        BuildingSensor(coordinator, "building_ua", "Building Heat Loss", "mdi:home-export-outline", "W/K",
+                       "heat_loss_w_per_k"),
+        BuildingSensor(coordinator, "preheat", "Preheat Duration", "mdi:timer-sand", "min", "preheat_minutes"),
+    ]
 
 
 def control_binary_sensors(coordinator):
     return [
         NightActiveSensor(coordinator, "night_active", "Night Mode Active", "mdi:weather-night"),
         PumpConnectedSensor(coordinator, "connected", "Pump Connected", "mdi:lan-connect"),
+        BoilerSensor(coordinator, "boiler", "Boiler Possibly Active", "mdi:fire"),
     ]

@@ -28,7 +28,9 @@
           "external_power_entity": "Externe kWh-meter: vermogen (optioneel)",
           "external_energy_entity": "Externe kWh-meter: energie (optioneel)",
           "weather_entity": "Weer-entiteit (voor windcorrectie, optioneel)",
-          "room_temperature_entity": "Binnentemperatuur (sensor of thermostaat, optioneel)"
+          "room_temperature_entity": "Binnentemperatuur (sensor of thermostaat, optioneel)",
+          "solar_power_entity": "Opwekvermogen zonnepanelen (optioneel)",
+          "price_entity": "Prijssensor met prijslijst (optioneel)"
         }
       }
     }
@@ -57,6 +59,10 @@
           "description": "Pad naar de tweede scan (optioneel)."
         }
       }
+    },
+    "reset_building_model": {
+      "name": "Gebouwmodel wissen",
+      "description": "Wist het geleerde gebouwmodel; het leert daarna opnieuw."
     }
   }
 }

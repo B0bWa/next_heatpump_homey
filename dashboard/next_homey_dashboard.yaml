@@ -213,6 +213,120 @@ views:
             name: Max. ventilator (P89)
 
   # ─────────────────────────────────────────────────────────────
+  # SLIMME REGELING (fase 4)
+  # ─────────────────────────────────────────────────────────────
+  - title: Slimme regeling
+    path: slim
+    icon: mdi:brain
+    cards:
+      - type: entities
+        title: Adaptieve regeling
+        show_header_toggle: false
+        entities:
+          - entity: select.next_homey_adaptive_control
+            name: Stand (Uit / Meekijken / Actief)
+          - entity: sensor.next_homey_adaptive_setpoint
+            name: Advies aanvoer
+          - type: attribute
+            entity: sensor.next_homey_adaptive_setpoint
+            attribute: status
+            name: Toestand
+          - type: attribute
+            entity: sensor.next_homey_adaptive_setpoint
+            attribute: target_indoor
+            name: Gewenst binnen
+            suffix: °C
+          - type: attribute
+            entity: sensor.next_homey_adaptive_setpoint
+            attribute: indoor
+            name: Binnen nu
+            suffix: °C
+          - entity: number.next_homey_temp_set_heating
+            name: Huidig setpoint pomp
+          - entity: binary_sensor.next_homey_boiler_possibly_active
+            name: CV-ketel mogelijk actief
+
+      - type: history-graph
+        title: Binnen en aanvoer (48 uur)
+        hours_to_show: 48
+        entities:
+          - entity: climate.emos_thermostaat_emos
+            name: Binnen
+          - entity: sensor.next_homey_adaptive_setpoint
+            name: Advies
+          - entity: number.next_homey_temp_set_heating
+            name: Setpoint pomp
+
+      - type: entities
+        title: Schema
+        show_header_toggle: false
+        entities:
+          - entity: number.next_homey_heating_curve_room_target
+            name: Comforttemperatuur
+          - entity: number.next_homey_setback_temperature
+            name: Verlaagde temperatuur
+          - entity: time.next_homey_comfort_start
+            name: Comfort vanaf
+          - entity: time.next_homey_comfort_end
+            name: Comfort tot
+          - entity: sensor.next_homey_preheat_duration
+            name: Voorverwarmtijd
+
+      - type: entities
+        title: Gebouwmodel
+        show_header_toggle: false
+        entities:
+          - entity: sensor.next_homey_building_time_constant
+            name: Tijdconstante
+          - entity: sensor.next_homey_building_heat_loss
+            name: Warmteverlies
+          - type: attribute
+            entity: sensor.next_homey_building_time_constant
+            attribute: samples
+            name: Geleerde uren
+          - type: attribute
+            entity: sensor.next_homey_building_time_constant
+            attribute: samples_needed
+            name: Nodig
+          - type: attribute
+            entity: sensor.next_homey_building_time_constant
+            attribute: last_skip
+            name: Laatst overgeslagen uur
+
+      - type: entities
+        title: Regelaar (geavanceerd)
+        show_header_toggle: false
+        entities:
+          - entity: number.next_homey_adaptive_gain_kp
+            name: Versterking Kp
+          - entity: number.next_homey_adaptive_integral_time
+            name: Integratietijd
+          - entity: number.next_homey_adaptive_coast_threshold
+            name: Afremmen vanaf (0 = uit)
+
+      - type: entities
+        title: Energieprijs
+        show_header_toggle: false
+        entities:
+          - entity: switch.next_homey_price_optimization
+            name: Sturen op prijs
+          - type: attribute
+            entity: sensor.next_homey_adaptive_setpoint
+            attribute: price_status
+            name: Prijsdata
+          - type: attribute
+            entity: sensor.next_homey_adaptive_setpoint
+            attribute: price_rank_pct
+            name: Positie nu (0 = goedkoopst)
+            suffix: "%"
+          - entity: number.next_homey_price_cheap_hours_boost
+            name: Extra in goedkope uren
+          - entity: number.next_homey_price_expensive_hours_reduction
+            name: Minder in dure uren
+          - entity: number.next_homey_price_cheap_expensive_share
+            name: Aandeel goedkoop/duur
+
+  # ─────────────────────────────────────────────────────────────
   # ENERGIE & COP
   # ─────────────────────────────────────────────────────────────
   - title: Energie & COP

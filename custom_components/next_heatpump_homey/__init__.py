@@ -21,7 +21,10 @@ from .const import (
     CONF_WEATHER,
     CONF_ROOM,
     SCAN_DIR,
+    CONF_PRICE,
+    CONF_SOLAR,
 )
+from .adaptive import Adaptive
 from .controls import Controls, Settings, compare_scans, latest_scans, save_scan, scan_registers
 from .coordinator import NextCoordinator
 
@@ -54,6 +57,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     coordinator.controls = Controls(hass, coordinator, settings)
     coordinator.controls.weather_entity = entry.options.get(CONF_WEATHER)
     coordinator.controls.room_entity = entry.options.get(CONF_ROOM)
+    adaptive = Adaptive(hass, coordinator.controls, entry.entry_id)
+    await adaptive.async_load()
+    adaptive.price_entity = entry.options.get(CONF_PRICE)
+    adaptive.solar_entity = entry.options.get(CONF_SOLAR)
+    coordinator.controls.adaptive = adaptive
     await coordinator.async_config_entry_first_refresh()
 
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
@@ -106,6 +114,11 @@ def _register_services(hass: HomeAssistant) -> None:
         )
         return {"file_a": a, "file_b": b, "differences": diffs}
 
+    async def _reset_model(call: ServiceCall):
+        for coordinator in _coordinators(hass):
+            coordinator.controls.adaptive.reset_model()
+
+    hass.services.async_register(DOMAIN, "reset_building_model", _reset_model)
     hass.services.async_register(
         DOMAIN, "register_scan", _scan,
         schema=vol.Schema({vol.Optional("name", default="scan"): str}),
@@ -127,4 +140,6 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if unloaded:
         coordinator = hass.data[DOMAIN].pop(entry.entry_id)
         await coordinator.energy.async_save()
+        if coordinator.controls and coordinator.controls.adaptive:
+            await coordinator.controls.adaptive.async_save()
     return unloaded

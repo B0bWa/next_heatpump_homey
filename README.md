@@ -110,6 +110,45 @@ De verschillen verschijnen als melding; de scans staan in `/config/next_homey_sc
 een paar minuten. Let op: meetwaarden veranderen vanzelf — kijk naar registers die logisch bij je
 wijziging passen.
 
+## Fase 4 — slimme regeling
+
+Regelt de aanvoertemperatuur op de **binnentemperatuur**. Nodig: een binnentemperatuur in de opties
+(thermostaat of sensor). Stand via `select.next_homey_adaptive_control`:
+
+| Stand | Wat |
+|---|---|
+| Uit | Niets, alleen het gebouwmodel leert op de achtergrond. |
+| Meekijken | Berekent het advies (`sensor.next_homey_adaptive_setpoint`) en schrijft niets. Het I-deel loopt dan niet op. |
+| Actief | Schrijft het advies elke 5 minuten naar *Temp. Set Heating* (stooklijn van de pomp gaat op *Off*). Neemt het over van de stooklijn uit fase 3. |
+
+**Regelaar.** Positionele PI bovenop de stooklijn van fase 3 (dezelfde lijn, mét windcorrectie, zonder de
+binnencorrectie): advies = stooklijn + Kp·fout + I. Standaard Kp = 3 en integratietijd 3 uur (HHI-preset
+voor radiatoren). Het I-deel bouwt alleen op als het verschil > 0,1 °C is, en pauzeert bij ontdooien,
+afremmen, buiten de verwarmingsmodus, op de grenzen en als het setpoint met de hand is gewijzigd.
+Binnen 0,2 °C van het doel wordt naar beneden afgerond (zuinige kant).
+
+**Schema en voorverwarmen.** Comforttemperatuur tussen *Comfort Start* en *Comfort End*, daarbuiten de
+verlaagde temperatuur (gelijk aan comfort = geen verlaging). Voor de comfortstart rekent het gebouwmodel uit
+hoe lang opwarmen duurt en begint op tijd (max. 8 uur; zonder model 1 uur per °C).
+
+**Afremmen.** Is het binnen meer dan *Adaptive Coast Threshold* te warm (bijv. zon), dan gaat het advies
+1,5 °C per cyclus omlaag, maximaal 2 uur.
+
+**Gebouwmodel.** Leert per uur uit binnen-/buitentemperatuur, geleverde warmte (vertraagd voor de
+radiatoren) en optioneel zon (opwekvermogen panelen, in de opties): warmtecapaciteit, warmteverlies (W/K) en
+de tijdconstante. Na ± 48 bruikbare uren klaar. Het leren **pauzeert** als de CV-ketel kan bijspringen:
+via de relaisuitgang van de pomp als die leesbaar is, anders zolang de buitentemperatuur onder P22
+(*Electric Heater Allow Start Temp.*) ligt. `binary_sensor.next_homey_boiler_possibly_active` toont dit.
+Opnieuw beginnen: actie `next_heatpump_homey.reset_building_model`.
+
+**Energieprijs (optioneel, standaard uit).** Kies in de opties een prijssensor die de prijzen als lijst in
+zijn attributen heeft (bijv. Nord Pool `raw_today`/`raw_tomorrow`, of Enever) en zet
+`switch.next_homey_price_optimization` aan. In de goedkoopste uren (standaard 25 %) wordt de gewenste
+binnentemperatuur 0,5 °C verhoogd, in de duurste 0,5 °C verlaagd. Het attribuut `price_status` laat zien of
+de prijslijst herkend wordt.
+
+> Begin met **Meekijken** en vergelijk een paar dagen het advies met wat de pomp nu doet.
+
 ### Expertmodus
 
 P- en L-parameters zijn standaard **alleen-lezen**. Schrijven kan pas na het aanzetten van
@@ -144,9 +183,9 @@ Updates: dezelfde truc, of kopieer de map `custom_components/next_heatpump_homey
 
 ## Dashboard
 
-`dashboard/next_homey_dashboard.yaml` is een kant-en-klaar dashboard met vier tabbladen: **Overzicht**
+`dashboard/next_homey_dashboard.yaml` is een kant-en-klaar dashboard met vijf tabbladen: **Overzicht**
 (alleen uitlezen), **Bediening** (alles instelbaar: basis, stooklijn, nachtstand, Silent-grenzen),
-**Energie & COP** en **Diagnose**. Alleen standaardkaarten, geen extra HACS-kaarten nodig.
+**Slimme regeling**, **Energie & COP** en **Diagnose**. Alleen standaardkaarten, geen extra HACS-kaarten nodig.
 Plakken via *Dashboard → ⋮ → Bewerken → ⋮ → Ruwe configuratie-editor*.
 
 ## Opties
@@ -158,14 +197,16 @@ Plakken via *Dashboard → ⋮ → Bewerken → ⋮ → Ruwe configuratie-editor
 | Expertmodus | uit |
 | Externe kWh-meter (vermogen / energie) | geen — interne meting van de pomp |
 | Weer-entiteit (windcorrectie) | geen |
-| Binnentemperatuur (sensor of thermostaat) | geen |
+| Binnentemperatuur (sensor of thermostaat) | geen — nodig voor fase 4 |
+| Opwekvermogen zonnepanelen | geen |
+| Prijssensor | geen |
 
 ## Roadmap
 
 1. ✅ Registerbasis (deze versie)
 2. ✅ COP & energie — rollende COP, SCOP, energieboekhouding met een externe kWh-meter als bron
 3. ✅ Stooklijn (in HA, met wind- en binnencorrectie), nachtstand, verbindingsstatus, registerscan
-4. Slimme regeling — gebouwmodel, PI-regelaar, voorverwarmen, weersverwachting (energieprijs standaard uit)
+4. ✅ Slimme regeling — gebouwmodel, PI-regelaar, voorverwarmen, afremmen, energieprijs (standaard uit)
 5. Rapportage & diagnose
 
 ## Ontwikkelen

@@ -57,6 +57,18 @@ DEFAULTS = {
     "night_end": "06:00:00",
     "night_max_freq": 35,
     "night_max_fan": 0,      # 0 = ventilatorgrens (P89) niet aanpassen
+    # adaptieve regeling (fase 4) — room_target is de comforttemperatuur
+    "adaptive_mode": "Uit",
+    "setback_temp": 19.0,
+    "comfort_start": "07:00:00",
+    "comfort_end": "22:00:00",
+    "pi_kp": 3.0,            # K aanvoer per K binnen (HHI-preset radiatoren)
+    "pi_ti": 3.0,            # integratietijd [h]
+    "coast_threshold": 0.8,  # °C te warm → afremmen (0 = uit)
+    "price_enabled": False,
+    "price_boost": 0.5,      # °C hoger in de goedkoopste uren
+    "price_reduce": 0.5,     # °C lager in de duurste uren
+    "price_fraction": 25,    # % goedkoopste/duurste uren
     # interne toestand (niet als entiteit)
     "night_active": False,
     "night_saved": None,           # {"running_mode": int, "p88": int}
@@ -112,6 +124,7 @@ class Controls:
         self.room_entity: str | None = None
         self._outdoor: deque = deque()
         self.curve_info: dict = {}
+        self.adaptive = None  # fase 4, gezet in __init__.py
 
     # ── hulpfuncties ──
     def _entity_float(self, entity_id: str | None, attribute: str | None = None) -> float | None:
@@ -157,7 +170,19 @@ class Controls:
     async def async_run(self, data: dict) -> None:
         now = dt_util.now()
         await self._run_night(data, now)
-        await self._run_curve(data, now)
+        info = self.calculate_curve(data, now)
+        self.curve_info = info
+        if self.adaptive is not None:
+            result = self.adaptive.process(data, now, info)
+            if self.settings.get("adaptive_mode") == "Actief":
+                # De adaptieve regeling neemt het setpoint over van de stooklijn
+                from .adaptive import CYCLE_S  # noqa: PLC0415
+                info["status"] = "overgenomen door adaptieve regeling"
+                if data.get("Mode") in HEATING_MODES:
+                    result["write"] = await self._apply_setpoint(
+                        data, now, result.get("recommendation"), CYCLE_S - 30, "Adaptief")
+                return
+        await self._run_curve(data, now, info)
 
     # ── stooklijn ──
     def calculate_curve(self, data: dict, now: datetime) -> dict:
@@ -204,18 +229,27 @@ class Controls:
             "slope": round(slope, 2),
         }
 
-    async def _run_curve(self, data: dict, now: datetime) -> None:
-        s = self.settings
-        info = self.calculate_curve(data, now)
-        self.curve_info = info
-        if not s.get("curve_enabled"):
+    async def _run_curve(self, data: dict, now: datetime, info: dict) -> None:
+        if not self.settings.get("curve_enabled"):
             await self._restore_pump_curve(data)
             info["status"] = "uit"
             return
         if data.get("Mode") not in HEATING_MODES:
             info["status"] = f"wacht (modus {data.get('Mode')})"
             return
-        # De stooklijn van de pomp zelf moet uit, anders negeert hij het setpoint
+        if info.get("setpoint") is None:
+            info["status"] = info.get("reason", "geen doelwaarde")
+            return
+        info["status"] = await self._apply_setpoint(
+            data, now, info["setpoint"], CURVE_MIN_WRITE_INTERVAL, "Stooklijn")
+
+    async def _apply_setpoint(self, data: dict, now: datetime, target, min_interval: float, label: str) -> str:
+        """Zet 'Temp. Set Heating' op target (begrensd in tempo).
+
+        De stooklijn van de pomp zelf moet daarvoor uit, anders negeert hij
+        het setpoint; de oude keuze wordt bewaard en later teruggezet.
+        """
+        s = self.settings
         pump_curve = data.get("Heating Setting Curve")
         if pump_curve not in (None, "Off"):
             if s.get("curve_saved_pump_curve") is None:
@@ -223,23 +257,19 @@ class Controls:
             if await self._write(REG_HEATING_CURVE, 0):
                 data["Heating Setting Curve"] = "Off"
                 _LOGGER.info("Stooklijn van de pomp (%s) uitgezet; HA regelt het setpoint", pump_curve)
-        target = info.get("setpoint")
-        current = data.get("Temp. Set Heating")
         if target is None:
-            info["status"] = info.get("reason", "geen doelwaarde")
-            return
+            return "geen doelwaarde"
+        current = data.get("Temp. Set Heating")
         if current == target:
-            info["status"] = "actief"
-            return
+            return "actief"
         since = now.timestamp() - float(s.get("curve_last_write") or 0)
-        if since < CURVE_MIN_WRITE_INTERVAL and current is not None:
-            info["status"] = "actief (wacht met aanpassen)"
-            return
-        if await self._write(REG_SET_HEATING, target):
+        if since < min_interval and current is not None:
+            return "actief (wacht met aanpassen)"
+        if await self._write(REG_SET_HEATING, int(target)):
             s.set("curve_last_write", now.timestamp())
-            data["Temp. Set Heating"] = target
-            _LOGGER.info("Stooklijn: aanvoersetpoint %s → %s °C (%s)", current, target, info)
-        info["status"] = "actief"
+            data["Temp. Set Heating"] = int(target)
+            _LOGGER.info("%s: aanvoersetpoint %s → %s °C", label, current, target)
+        return "actief"
 
     async def _restore_pump_curve(self, data: dict) -> None:
         saved = self.settings.get("curve_saved_pump_curve")

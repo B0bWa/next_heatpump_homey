@@ -11,7 +11,7 @@ from homeassistant.core import callback
 from .const import (
     DOMAIN, DEFAULT_PORT, DEFAULT_SLAVE, DEFAULT_SCAN_INTERVAL,
     CONF_EXPERT_MODE, CONF_PARAM_INTERVAL, DEFAULT_PARAM_INTERVAL,
-    CONF_EXT_POWER, CONF_EXT_ENERGY, CONF_WEATHER, CONF_ROOM,
+    CONF_EXT_POWER, CONF_EXT_ENERGY, CONF_WEATHER, CONF_ROOM, CONF_PRICE, CONF_SOLAR,
 )
 from homeassistant.helpers import selector
 
@@ -131,6 +131,17 @@ class NextOptionsFlow(config_entries.OptionsFlow):
                         ]
                     )
                 ),
+                # Adaptieve regeling (fase 4)
+                vol.Optional(
+                    CONF_SOLAR,
+                    description={"suggested_value": self._config_entry.options.get(CONF_SOLAR)},
+                ): selector.EntitySelector(
+                    selector.EntitySelectorConfig(domain="sensor", device_class="power")
+                ),
+                vol.Optional(
+                    CONF_PRICE,
+                    description={"suggested_value": self._config_entry.options.get(CONF_PRICE)},
+                ): selector.EntitySelector(selector.EntitySelectorConfig(domain="sensor")),
             }
         )
         return self.async_show_form(step_id="init", data_schema=schema)

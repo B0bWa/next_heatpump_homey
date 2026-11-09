@@ -564,3 +564,7 @@ CONF_EXT_ENERGY = "external_energy_entity"
 CONF_WEATHER = "weather_entity"
 CONF_ROOM = "room_temperature_entity"
 SCAN_DIR = "next_homey_scans"
+
+# Homey-port fase 4: prijssensor en zonnepanelen (optioneel)
+CONF_PRICE = "price_entity"
+CONF_SOLAR = "solar_power_entity"

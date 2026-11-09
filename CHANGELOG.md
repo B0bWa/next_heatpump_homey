@@ -1,5 +1,18 @@
 # Wijzigingen
 
+## 0.4.0 — 9-11-2026 (fase 4: slimme regeling)
+
+- Adaptieve regeling op binnentemperatuur met de standen Uit, Meekijken en Actief.
+- Zelflerend gebouwmodel: tijdconstante en warmteverlies als sensor.
+- Leren pauzeert als de CV-ketel kan bijspringen (relaisuitgang of buitentemperatuur onder P22); nieuwe sensor "Boiler Possibly Active".
+- Comfortschema met verlaagde temperatuur en automatisch voorverwarmen.
+- Afremmen als het binnen te warm wordt.
+- Optioneel sturen op energieprijs met een willekeurige prijssensor (standaard uit).
+- Opties: opwekvermogen zonnepanelen en prijssensor.
+- Actie `reset_building_model`.
+- "Heating Curve Room Target" heet nu "Comfort Temperature" (zelfde entiteit).
+- Dashboard: nieuw tabblad "Slimme regeling".
+
 ## 0.3.2 — 8-11-2026
 
 - Kant-en-klaar dashboard in `dashboard/next_homey_dashboard.yaml`.
