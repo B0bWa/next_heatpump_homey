@@ -233,3 +233,16 @@ async def test_solar_estimate_without_panels(hass):
     assert a._solar_kw() == pytest.approx(0.125, abs=0.01)
     hass.states.async_set("sun.sun", "below_horizon", {"elevation": -5})
     assert a._solar_kw() == 0.0
+
+
+def test_parse_prices_enever():
+    """Enever: prices_today/prices_tomorrow met items {time, price}; tijd kan een datetime zijn."""
+    base = datetime(2026, 11, 27, 0, 0, tzinfo=TZ)
+    attrs = {
+        "today_average": 0.25,
+        "prices_today": [{"time": base + timedelta(minutes=15 * q), "price": 0.2 + q / 1000} for q in range(96)],
+        "prices_tomorrow": None,
+    }
+    prices = parse_prices(attrs)
+    assert len(prices) == 96
+    assert prices[4] == (base + timedelta(hours=1), pytest.approx(0.204))

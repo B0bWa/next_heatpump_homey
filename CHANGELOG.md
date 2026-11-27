@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 0.4.2 — 27-11-2026
+
+- Uitleg voor sturen op energieprijzen met Enever en andere bronnen: `docs/energieprijzen.md`.
+
 ## 0.4.1 — 9-11-2026
 
 - Adaptieve regeling volgt het setpoint van een kamerthermostaat (climate-entiteit) met de nieuwe schakelaar "Follow Thermostat Setpoint" (standaard aan).

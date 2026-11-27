@@ -154,7 +154,8 @@ Opnieuw beginnen: actie `next_heatpump_homey.reset_building_model`.
 zijn attributen heeft (bijv. Nord Pool `raw_today`/`raw_tomorrow`, of Enever) en zet
 `switch.next_homey_price_optimization` aan. In de goedkoopste uren (standaard 25 %) wordt de gewenste
 binnentemperatuur 0,5 °C verhoogd, in de duurste 0,5 °C verlaagd. Het attribuut `price_status` laat zien of
-de prijslijst herkend wordt.
+de prijslijst herkend wordt. Stappen voor Enever (all-in prijzen per Nederlandse leverancier) en andere
+bronnen: [docs/energieprijzen.md](docs/energieprijzen.md).
 
 > Begin met **Meekijken** en vergelijk een paar dagen het advies met wat de pomp nu doet.
 
