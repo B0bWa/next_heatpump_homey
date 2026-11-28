@@ -25,6 +25,8 @@ from .const import (
     CONF_SOLAR,
 )
 from .adaptive import Adaptive
+from .diagnostics_report import Diagnostics
+from homeassistant.helpers.event import async_track_time_change
 from .controls import Controls, Settings, compare_scans, latest_scans, save_scan, scan_registers
 from .coordinator import NextCoordinator
 
@@ -62,12 +64,26 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     adaptive.price_entity = entry.options.get(CONF_PRICE)
     adaptive.solar_entity = entry.options.get(CONF_SOLAR)
     coordinator.controls.adaptive = adaptive
+    diagnostics = Diagnostics(hass, coordinator, entry.entry_id)
+    await diagnostics.async_load()
+    coordinator.diagnostics = diagnostics
     await coordinator.async_config_entry_first_refresh()
 
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     # Opties gewijzigd → integratie herladen zodat de nieuwe waarden gelden
     entry.async_on_unload(entry.add_update_listener(_async_reload))
+
+    async def _weekly_report(now) -> None:
+        if now.weekday() == 0 and coordinator.controls.settings.get("report_enabled"):
+            try:
+                await diagnostics.async_generate()
+                coordinator.async_update_listeners()
+            except Exception:  # rapport mag nooit de integratie breken
+                import logging
+                logging.getLogger(__name__).exception("Weekrapport maken mislukt")
+
+    entry.async_on_unload(async_track_time_change(hass, _weekly_report, hour=8, minute=5, second=0))
     _register_services(hass)
     return True
 
@@ -119,6 +135,26 @@ def _register_services(hass: HomeAssistant) -> None:
             coordinator.controls.adaptive.reset_model()
 
     hass.services.async_register(DOMAIN, "reset_building_model", _reset_model)
+
+    async def _report(call: ServiceCall):
+        coordinators = _coordinators(hass)
+        if not coordinators:
+            raise HomeAssistantError("Integratie niet geladen")
+        coordinator = coordinators[0]
+        report = await coordinator.diagnostics.async_generate(
+            call.data.get("days"), call.data.get("notify", True)
+        )
+        coordinator.async_update_listeners()
+        return {"file": report["file"], "markdown": report["markdown"]}
+
+    hass.services.async_register(
+        DOMAIN, "generate_report", _report,
+        schema=vol.Schema({
+            vol.Optional("days"): vol.All(vol.Coerce(float), vol.Range(min=0.1, max=31)),
+            vol.Optional("notify", default=True): bool,
+        }),
+        supports_response=SupportsResponse.OPTIONAL,
+    )
     hass.services.async_register(
         DOMAIN, "register_scan", _scan,
         schema=vol.Schema({vol.Optional("name", default="scan"): str}),
@@ -142,4 +178,6 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         await coordinator.energy.async_save()
         if coordinator.controls and coordinator.controls.adaptive:
             await coordinator.controls.adaptive.async_save()
+        if coordinator.diagnostics:
+            await coordinator.diagnostics.async_save()
     return unloaded

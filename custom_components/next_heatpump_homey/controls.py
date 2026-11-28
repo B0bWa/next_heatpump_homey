@@ -58,6 +58,7 @@ DEFAULTS = {
     "night_max_freq": 35,
     "night_max_fan": 0,      # 0 = ventilatorgrens (P89) niet aanpassen
     # adaptieve regeling (fase 4) — room_target is de comforttemperatuur
+    "report_enabled": True,     # fase 5: wekelijks rapport (maandag 08:05)
     "adaptive_mode": "Uit",
     "follow_thermostat": True,  # doel = setpoint van de kamerthermostaat (climate)
     "setback_temp": 19.0,

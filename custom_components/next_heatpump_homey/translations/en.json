@@ -63,6 +63,20 @@
     "reset_building_model": {
       "name": "Reset building model",
       "description": "Clears the learned building model; it starts learning again."
+    },
+    "generate_report": {
+      "name": "Generate report",
+      "description": "Creates a performance report now (since the previous report, or over the given number of days) and stores it in /config/next_homey_reports.",
+      "fields": {
+        "days": {
+          "name": "Days",
+          "description": "Period in days (empty = since the previous report)."
+        },
+        "notify": {
+          "name": "Show notification",
+          "description": "Also show the report as a notification."
+        }
+      }
     }
   }
 }

@@ -420,6 +420,29 @@ views:
           {% endfor %}
           Een klasse telt mee vanaf 1 kWh stroomverbruik.
 
+      - type: entities
+        title: Weekrapport
+        show_header_toggle: false
+        entities:
+          - entity: switch.next_homey_weekly_report
+            name: Elke maandag om 08:05
+          - entity: sensor.next_homey_last_report
+            name: Laatste rapport
+          - type: button
+            name: Nu een rapport maken
+            icon: mdi:file-chart-outline
+            action_name: Maken
+            tap_action:
+              action: perform-action
+              perform_action: next_heatpump_homey.generate_report
+              data:
+                notify: true
+
+      - type: markdown
+        title: Laatste rapport
+        content: >-
+          {{ state_attr('sensor.next_homey_last_report', 'markdown') or 'Nog geen rapport gemaakt.' }}
+
   # ─────────────────────────────────────────────────────────────
   # DIAGNOSE
   # ─────────────────────────────────────────────────────────────
@@ -427,6 +450,41 @@ views:
     path: diagnose
     icon: mdi:stethoscope
     cards:
+      - type: entities
+        title: Gezondheid
+        show_header_toggle: false
+        state_color: true
+        entities:
+          - entity: sensor.next_homey_health_status
+            name: Gezondheidscheck
+          - entity: binary_sensor.next_homey_health_problem
+            name: Probleem
+          - entity: sensor.next_homey_connection_quality
+            name: Verbinding (24 uur)
+          - entity: sensor.next_homey_compressor_starts
+            name: Compressorstarts (totaal)
+          - entity: sensor.next_homey_compressor_run_hours
+            name: Draaiuren compressor
+
+      - type: markdown
+        title: Waarschuwingen
+        content: >-
+          {% set issues = state_attr('sensor.next_homey_health_status', 'issues') or [] %}
+          {% if issues %}{% for i in issues %}- {{ '⚠️' if i.level == 'warning' else 'ℹ️' }} {{ i.message }} _(sinds {{ i.since[11:16] }} {{ i.since[8:10] }}-{{ i.since[5:7] }})_
+
+          {% endfor %}{% else %}Geen bijzonderheden.{% endif %}
+
+      - type: statistics-graph
+        title: Compressorstarts per dag
+        days_to_show: 14
+        period: day
+        chart_type: bar
+        stat_types:
+          - change
+        entities:
+          - entity: sensor.next_homey_compressor_starts
+            name: Starts
+
       - type: markdown
         title: Storingen
         content: >-

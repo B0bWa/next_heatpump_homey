@@ -1,5 +1,13 @@
 # Wijzigingen
 
+## 0.5.0 — 28-11-2026 (fase 5: rapportage en diagnose)
+
+- Gezondheidscheck met sensor "Health Status" en "Health Problem": vastgelopen of ontbrekende sensoren, aanvoer lager dan retour, geen debiet, externe meter of binnentemperatuur weg, afwijkende interne meting, slechte verbinding.
+- Nieuwe sensoren: compressorstarts, draaiuren compressor, verbindingskwaliteit.
+- Weekrapport elke maandag om 08:05 (schakelaar "Weekly Report"), als melding, sensor "Last Report" en bestand.
+- Actie `generate_report` om direct een rapport te maken.
+- Dashboard: gezondheid, waarschuwingen, starts per dag en het laatste rapport.
+
 ## 0.4.2 — 27-11-2026
 
 - Uitleg voor sturen op energieprijzen met Enever en andere bronnen: `docs/energieprijzen.md`.

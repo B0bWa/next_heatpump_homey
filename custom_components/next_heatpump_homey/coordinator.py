@@ -173,6 +173,8 @@ class NextCoordinator(DataUpdateCoordinator):
         self.ext_energy_entity = ext_energy_entity or None
         # Homey-port fase 3: stooklijn/nachtstand (wordt in __init__.py gezet)
         self.controls = None
+        # Homey-port fase 5 (wordt in __init__.py gezet)
+        self.diagnostics = None
         self._param_every = max(1, round(param_interval * 60 / max(scan_interval, 1)))
         self._param_due = True
         # Blokken die de unit met een Modbus-foutmelding weigert (bijv. een
@@ -467,10 +469,14 @@ class NextCoordinator(DataUpdateCoordinator):
         try:
             data = await self.hass.async_add_executor_job(self._fetch_all)
         except BusUnreachable as err:
+            if self.diagnostics is not None:
+                self.diagnostics.record_failure()
             raise UpdateFailed(
                 f"Warmtepomp niet bereikbaar ({err}). Staat de schakelaar op het TFT-display?"
             ) from err
         except Exception as err:
+            if self.diagnostics is not None:
+                self.diagnostics.record_failure()
             raise UpdateFailed(f"Error communicating with heatpump: {err}") from err
         # Homey-port fase 2: energieboekhouding en COP (in de event loop,
         # omdat de externe meter een HA-entiteit is)
@@ -488,6 +494,12 @@ class NextCoordinator(DataUpdateCoordinator):
                 await self.controls.async_run(data)
             except Exception:
                 _LOGGER.exception("Fout in stooklijn/nachtstand")
+        # Homey-port fase 5: gezondheidscheck en tellers voor het rapport
+        if self.diagnostics is not None:
+            try:
+                data.update(self.diagnostics.process(data))
+            except Exception:
+                _LOGGER.exception("Fout in gezondheidscheck")
         return data
 
     def _external_value(self, entity_id: str | None, factors: dict) -> float | None:

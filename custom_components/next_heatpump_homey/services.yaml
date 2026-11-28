@@ -13,3 +13,16 @@ compare_scans:
       selector:
         text:
 reset_building_model:
+generate_report:
+  fields:
+    days:
+      example: 7
+      selector:
+        number:
+          min: 1
+          max: 31
+          unit_of_measurement: dagen
+    notify:
+      default: true
+      selector:
+        boolean:

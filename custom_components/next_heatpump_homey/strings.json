@@ -63,6 +63,20 @@
     "reset_building_model": {
       "name": "Gebouwmodel wissen",
       "description": "Wist het geleerde gebouwmodel; het leert daarna opnieuw."
+    },
+    "generate_report": {
+      "name": "Rapport maken",
+      "description": "Maakt nu een prestatierapport (sinds het vorige rapport, of over het opgegeven aantal dagen) en bewaart het in /config/next_homey_reports.",
+      "fields": {
+        "days": {
+          "name": "Dagen",
+          "description": "Periode in dagen (leeg = sinds het vorige rapport)."
+        },
+        "notify": {
+          "name": "Melding tonen",
+          "description": "Het rapport ook als melding tonen."
+        }
+      }
     }
   }
 }

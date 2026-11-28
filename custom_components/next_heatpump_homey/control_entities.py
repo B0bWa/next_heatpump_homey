@@ -209,6 +209,75 @@ class BoilerSensor(_ControlBase, BinarySensorEntity):
         return {"detection": (self.coordinator.data or {}).get("Boiler Detection")}
 
 
+class HealthSensor(_ControlBase, SensorEntity):
+    """Fase 5: samenvatting van de gezondheidscheck."""
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    @property
+    def native_value(self):
+        issues = self.coordinator.diagnostics.issues
+        warnings = [i for i in issues if i["level"] == "warning"]
+        if warnings:
+            return f"{len(warnings)} waarschuwing" + ("en" if len(warnings) > 1 else "")
+        return "Opmerking" if issues else "OK"
+
+    @property
+    def extra_state_attributes(self):
+        diag = self.coordinator.diagnostics
+        return {"issues": diag.issues,
+                "summary": "; ".join(i["message"] for i in diag.issues) or "Geen bijzonderheden",
+                "connection_quality_pct": diag.connection_pct()}
+
+
+class HealthProblemSensor(_ControlBase, BinarySensorEntity):
+    _attr_device_class = BinarySensorDeviceClass.PROBLEM
+
+    @property
+    def is_on(self) -> bool:
+        return any(i["level"] == "warning" for i in self.coordinator.diagnostics.issues)
+
+
+class DiagCounterSensor(_ControlBase, SensorEntity):
+    """Fase 5: compressorstarts, draaiuren en verbindingskwaliteit."""
+
+    def __init__(self, coordinator, key, name, icon, unit, state_class, diagnostic=False):
+        super().__init__(coordinator, key, name, icon)
+        self._attr_native_unit_of_measurement = unit
+        self._attr_state_class = state_class
+        if diagnostic:
+            self._attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    @property
+    def available(self) -> bool:
+        return self._key == "Connection Quality" or self.coordinator.last_update_success
+
+    @property
+    def native_value(self):
+        diag = self.coordinator.diagnostics
+        if self._key == "Compressor Starts":
+            return diag.c["compressor_starts"]
+        if self._key == "Compressor Run Hours":
+            return round(diag.c["compressor_seconds"] / 3600, 1)
+        return diag.connection_pct()
+
+
+class LastReportSensor(_ControlBase, SensorEntity):
+    """Fase 5: het laatste prestatierapport (tekst in het attribuut 'markdown')."""
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
+    _unrecorded_attributes = frozenset({"markdown"})   # niet elke keer in de database
+
+    @property
+    def native_value(self):
+        from homeassistant.util import dt as dt_util  # noqa: PLC0415
+        t = self.coordinator.diagnostics.last_report.get("time")
+        return dt_util.parse_datetime(t) if t else None
+
+    @property
+    def extra_state_attributes(self):
+        r = self.coordinator.diagnostics.last_report
+        return {k: r.get(k) for k in ("start", "cop", "heat_kwh", "elec_kwh", "advice_count", "file", "markdown")}
+
+
 class PumpConnectedSensor(_ControlBase, BinarySensorEntity):
     """Aan = HA (EW11A) praat met de pomp; uit = niet bereikbaar (bijv. TFT-stand)."""
     _attr_device_class = BinarySensorDeviceClass.CONNECTIVITY
@@ -230,6 +299,7 @@ def control_switches(coordinator):
         ControlSwitch(coordinator, "night_enabled", "Night Mode", "mdi:weather-night"),
         ControlSwitch(coordinator, "price_enabled", "Price Optimization", "mdi:cash-clock"),
         ControlSwitch(coordinator, "follow_thermostat", "Follow Thermostat Setpoint", "mdi:thermostat"),
+        ControlSwitch(coordinator, "report_enabled", "Weekly Report", "mdi:file-chart-outline"),
     ]
 
 
@@ -289,6 +359,14 @@ def control_sensors(coordinator):
         BuildingSensor(coordinator, "building_ua", "Building Heat Loss", "mdi:home-export-outline", "W/K",
                        "heat_loss_w_per_k"),
         BuildingSensor(coordinator, "preheat", "Preheat Duration", "mdi:timer-sand", "min", "preheat_minutes"),
+        HealthSensor(coordinator, "health", "Health Status", "mdi:stethoscope"),
+        DiagCounterSensor(coordinator, "Compressor Starts", "Compressor Starts", "mdi:restart",
+                          None, SensorStateClass.TOTAL_INCREASING),
+        DiagCounterSensor(coordinator, "Compressor Run Hours", "Compressor Run Hours", "mdi:timer-outline",
+                          "h", SensorStateClass.TOTAL_INCREASING),
+        DiagCounterSensor(coordinator, "Connection Quality", "Connection Quality", "mdi:lan-check",
+                          "%", SensorStateClass.MEASUREMENT, diagnostic=True),
+        LastReportSensor(coordinator, "last_report", "Last Report", "mdi:file-chart-outline"),
     ]
 
 
@@ -297,4 +375,5 @@ def control_binary_sensors(coordinator):
         NightActiveSensor(coordinator, "night_active", "Night Mode Active", "mdi:weather-night"),
         PumpConnectedSensor(coordinator, "connected", "Pump Connected", "mdi:lan-connect"),
         BoilerSensor(coordinator, "boiler", "Boiler Possibly Active", "mdi:fire"),
+        HealthProblemSensor(coordinator, "health_problem", "Health Problem", "mdi:alert-decagram-outline"),
     ]

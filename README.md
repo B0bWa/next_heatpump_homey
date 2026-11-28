@@ -159,6 +159,32 @@ bronnen: [docs/energieprijzen.md](docs/energieprijzen.md).
 
 > Begin met **Meekijken** en vergelijk een paar dagen het advies met wat de pomp nu doet.
 
+## Fase 5 — rapportage en diagnose
+
+**Gezondheidscheck** (`sensor.next_homey_health_status`, `binary_sensor.next_homey_health_problem`). Waarschuwt pas
+als iets een tijd aanhoudt:
+
+| Controle | Wanneer |
+|---|---|
+| Vastgelopen meetwaarde | T6/T7 8 uur, persgas 6 uur, vermogen 3 uur compressortijd onveranderd; buitentemperatuur 24 uur |
+| Sensor niet aangesloten | −40 °C of lager op T1, T6 of T7 |
+| Aanvoer lager dan retour | > 1 °C, 30 min, compressor verwarmt (niet bij ontdooien of koelen) |
+| Geen debiet | 5 min bij draaiende compressor |
+| Externe kWh-meter / binnentemperatuur weg | 15 resp. 30 min |
+| Interne meting wijkt af van externe | > 50 % verschil bij > 0,5 kW, 1 uur (melding, geen waarschuwing) |
+| Verbinding | < 90 % gelukte uitlezingen in 24 uur |
+
+Daarnaast: `sensor.next_homey_compressor_starts`, `..._compressor_run_hours` (handig om pendelen te zien) en
+`..._connection_quality`.
+
+**Weekrapport.** Elke maandag om 08:05 (schakelaar *Weekly Report*) een rapport over de afgelopen week:
+warmte, stroom, COP, SPF/SCOP, buitentemperatuur, draaiuren, starts en minuten per run, ontdooien, werking
+(ΔT, aanvoer, lift, persgas-oververhitting, condensatie-approach met richtwaarden), gebouwmodel, nieuwe
+storingen, verbinding en adviezen. Het rapport verschijnt als melding, staat in `sensor.next_homey_last_report`
+(attribuut `markdown`) en als bestand in `/config/next_homey_reports`. Nu een rapport maken: actie
+`next_heatpump_homey.generate_report` (optioneel `days`). Het eerste rapport bevat alleen energie en COP; de
+bedrijfstellers lopen vanaf deze versie.
+
 ### Expertmodus
 
 P- en L-parameters zijn standaard **alleen-lezen**. Schrijven kan pas na het aanzetten van
@@ -217,7 +243,7 @@ Plakken via *Dashboard → ⋮ → Bewerken → ⋮ → Ruwe configuratie-editor
 2. ✅ COP & energie — rollende COP, SCOP, energieboekhouding met een externe kWh-meter als bron
 3. ✅ Stooklijn (in HA, met wind- en binnencorrectie), nachtstand, verbindingsstatus, registerscan
 4. ✅ Slimme regeling — gebouwmodel, PI-regelaar, voorverwarmen, afremmen, energieprijs (standaard uit)
-5. Rapportage & diagnose
+5. ✅ Rapportage & diagnose — gezondheidscheck, compressorstarts, weekrapport
 
 ## Ontwikkelen
 
