@@ -95,7 +95,7 @@ def _coordinators(hass: HomeAssistant) -> list[NextCoordinator]:
 
 def _register_services(hass: HomeAssistant) -> None:
     """Registerscan en vergelijken (Homey-port fase 3)."""
-    if hass.services.has_service(DOMAIN, "register_scan"):
+    if hass.services.has_service(DOMAIN, "reset_energy"):
         return
     scan_dir = hass.config.path(SCAN_DIR)
 
