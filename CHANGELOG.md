@@ -1,5 +1,10 @@
 # Wijzigingen
 
+## 0.5.2 — 28-11-2026
+
+- Entiteiten die zonder "next_homey_" in hun ID zijn aangemaakt (bijv. `sensor.health_status`) krijgen bij het opstarten automatisch het voorvoegsel, zodat het dashboard ze vindt.
+- Apparaatgegevens worden op de nieuwe manier doorgegeven, zodat alle entiteiten aan het apparaat "Next Homey" gekoppeld worden.
+
 ## 0.5.1 — 28-11-2026
 
 - Stroomverbruik met een externe kWh-meter die zijn energiestand maar af en toe doorgeeft (bijv. Zigbee) wordt nu volledig geteld. Eerder konden grote sprongen in de meterstand wegvallen, met dagen zonder stroomverbruik en een te hoge COP als gevolg.

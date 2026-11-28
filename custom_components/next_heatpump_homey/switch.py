@@ -7,7 +7,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import DEVICE_NAME, DOMAIN, SWITCH_REGISTER, FORCE_CONTROL_REGISTER, FORCE_CONTROL_BITS
+from .const import device_info, DEVICE_NAME, DOMAIN, SWITCH_REGISTER, FORCE_CONTROL_REGISTER, FORCE_CONTROL_BITS
 from .coordinator import NextCoordinator
 from .control_entities import control_switches
 
@@ -50,12 +50,7 @@ class NextSwitch(CoordinatorEntity, SwitchEntity):
 
     @property
     def device_info(self):
-        return {
-            "identifiers": {(DOMAIN, self.coordinator.config_entry.entry_id)},
-            "name": DEVICE_NAME,
-            "manufacturer": "Heative",
-            "model": "",
-        }
+        return device_info(self.coordinator.config_entry.entry_id)
 
 
 class NextForceControlSwitch(CoordinatorEntity, SwitchEntity):
@@ -97,9 +92,4 @@ class NextForceControlSwitch(CoordinatorEntity, SwitchEntity):
 
     @property
     def device_info(self):
-        return {
-            "identifiers": {(DOMAIN, self.coordinator.config_entry.entry_id)},
-            "name": DEVICE_NAME,
-            "manufacturer": "Heative",
-            "model": "",
-        }
+        return device_info(self.coordinator.config_entry.entry_id)

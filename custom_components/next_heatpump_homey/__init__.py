@@ -71,6 +71,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    _fix_entity_ids(hass, entry)
     # Opties gewijzigd → integratie herladen zodat de nieuwe waarden gelden
     entry.async_on_unload(entry.add_update_listener(_async_reload))
 
@@ -189,3 +190,25 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         if coordinator.diagnostics:
             await coordinator.diagnostics.async_save()
     return unloaded
+
+
+def _fix_entity_ids(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Geef entiteiten zonder 'next_homey_' in hun ID alsnog dat voorvoegsel.
+
+    Kan voorkomen als een entiteit ooit is aangemaakt zonder gekoppeld apparaat
+    (dan ontbreekt de apparaatnaam in het ID, bijv. sensor.health_status).
+    Een ID dat al bezet is, of door de gebruiker zelf is gekozen en geen
+    standaardnaam lijkt, blijft ongemoeid.
+    """
+    from homeassistant.helpers import entity_registry as er  # noqa: PLC0415
+    import logging  # noqa: PLC0415
+
+    registry = er.async_get(hass)
+    for ent in er.async_entries_for_config_entry(registry, entry.entry_id):
+        domain, object_id = ent.entity_id.split(".", 1)
+        if object_id.startswith("next_homey") or ent.disabled_by is not None:
+            continue
+        new_id = f"{domain}.next_homey_{object_id}"
+        if registry.async_get(new_id) is None and hass.states.get(new_id) is None:
+            registry.async_update_entity(ent.entity_id, new_entity_id=new_id)
+            logging.getLogger(__name__).info("Entiteit %s hernoemd naar %s", ent.entity_id, new_id)

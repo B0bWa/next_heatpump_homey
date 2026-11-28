@@ -14,6 +14,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import (
+    device_info,
     DEVICE_NAME,
     DOMAIN,
     PARAMETERS,
@@ -81,12 +82,7 @@ class _ParamBase(CoordinatorEntity):
 
     @property
     def device_info(self):
-        return {
-            "identifiers": {(DOMAIN, self.coordinator.config_entry.entry_id)},
-            "name": DEVICE_NAME,
-            "manufacturer": "Heative",
-            "model": "",
-        }
+        return device_info(self.coordinator.config_entry.entry_id)
 
 
 class ParamNumber(_ParamBase, NumberEntity):

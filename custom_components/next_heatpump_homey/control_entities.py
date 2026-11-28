@@ -14,7 +14,7 @@ from homeassistant.components.time import TimeEntity
 from homeassistant.const import EntityCategory
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import DEVICE_NAME, DOMAIN
+from .const import device_info, DEVICE_NAME, DOMAIN
 from .adaptive import MODES
 from .controls import _parse_time
 
@@ -48,12 +48,7 @@ class _ControlBase(CoordinatorEntity):
 
     @property
     def device_info(self):
-        return {
-            "identifiers": {(DOMAIN, self.coordinator.config_entry.entry_id)},
-            "name": DEVICE_NAME,
-            "manufacturer": "Heative",
-            "model": "",
-        }
+        return device_info(self.coordinator.config_entry.entry_id)
 
 
 class ControlSwitch(_ControlBase, SwitchEntity):

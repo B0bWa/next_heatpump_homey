@@ -568,3 +568,15 @@ SCAN_DIR = "next_homey_scans"
 # Homey-port fase 4: prijssensor en zonnepanelen (optioneel)
 CONF_PRICE = "price_entity"
 CONF_SOLAR = "solar_power_entity"
+
+
+def device_info(entry_id: str):
+    """Apparaatgegevens voor alle entiteiten van deze integratie."""
+    from homeassistant.helpers.device_registry import DeviceInfo  # noqa: PLC0415
+
+    return DeviceInfo(
+        identifiers={(DOMAIN, entry_id)},
+        name=DEVICE_NAME,
+        manufacturer="Heative",
+        model="Next R290 (Homey-port)",
+    )

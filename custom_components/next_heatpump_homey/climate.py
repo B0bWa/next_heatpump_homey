@@ -18,7 +18,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import DEVICE_NAME, DOMAIN, SWITCH_REGISTER, SELECT_REGISTERS, NUMBER_REGISTERS
+from .const import device_info, DEVICE_NAME, DOMAIN, SWITCH_REGISTER, SELECT_REGISTERS, NUMBER_REGISTERS
 from .coordinator import NextCoordinator
 
 # Modbus register addresses
@@ -184,12 +184,7 @@ class NextClimate(CoordinatorEntity, ClimateEntity):
 
     @property
     def device_info(self):
-        return {
-            "identifiers": {(DOMAIN, self.coordinator.config_entry.entry_id)},
-            "name": DEVICE_NAME,
-            "manufacturer": "Heative",
-            "model": "",
-        }
+        return device_info(self.coordinator.config_entry.entry_id)
 
 
 if not _HAS_NATIVE_API:  # Home Assistant ouder dan 2026.11

@@ -13,6 +13,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.const import EntityCategory
 
 from .const import (
+    device_info,
     DEVICE_NAME,
     DOMAIN,
     STATUS_REGISTER,
@@ -84,9 +85,4 @@ class NextBinarySensor(CoordinatorEntity, BinarySensorEntity):
 
     @property
     def device_info(self):
-        return {
-            "identifiers": {(DOMAIN, self.coordinator.config_entry.entry_id)},
-            "name": DEVICE_NAME,
-            "manufacturer": "Heative",
-            "model": "",
-        }
+        return device_info(self.coordinator.config_entry.entry_id)

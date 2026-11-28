@@ -7,7 +7,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import DEVICE_NAME, DOMAIN, SELECT_REGISTERS
+from .const import device_info, DEVICE_NAME, DOMAIN, SELECT_REGISTERS
 from .coordinator import NextCoordinator
 from .control_entities import control_selects
 from .parameter_entities import ParamSelect, parameter_list
@@ -53,9 +53,4 @@ class NextSelect(CoordinatorEntity, SelectEntity):
 
     @property
     def device_info(self):
-        return {
-            "identifiers": {(DOMAIN, self.coordinator.config_entry.entry_id)},
-            "name": DEVICE_NAME,
-            "manufacturer": "Heative",
-            "model": "",
-        }
+        return device_info(self.coordinator.config_entry.entry_id)
