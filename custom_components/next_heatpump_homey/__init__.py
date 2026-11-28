@@ -136,6 +136,14 @@ def _register_services(hass: HomeAssistant) -> None:
 
     hass.services.async_register(DOMAIN, "reset_building_model", _reset_model)
 
+    async def _reset_energy(call: ServiceCall):
+        for coordinator in _coordinators(hass):
+            coordinator.energy.reset()
+            await coordinator.energy.async_save()
+            await coordinator.async_request_refresh()
+
+    hass.services.async_register(DOMAIN, "reset_energy", _reset_energy)
+
     async def _report(call: ServiceCall):
         coordinators = _coordinators(hass)
         if not coordinators:

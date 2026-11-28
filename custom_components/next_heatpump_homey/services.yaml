@@ -26,3 +26,4 @@ generate_report:
       default: true
       selector:
         boolean:
+reset_energy:

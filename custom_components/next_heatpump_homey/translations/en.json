@@ -77,6 +77,10 @@
           "description": "Also show the report as a notification."
         }
       }
+    },
+    "reset_energy": {
+      "name": "Reset energy counters",
+      "description": "Resets heat, electricity, defrost counters, rolling COP, SPF and SCOP to zero."
     }
   }
 }

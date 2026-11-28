@@ -1,7 +1,7 @@
 {
   "domain": "next_heatpump_homey",
   "name": "Next Heatpump (Homey-port)",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "documentation": "https://github.com/B0bWa/next_heatpump_homey",
   "issue_tracker": "https://github.com/B0bWa/next_heatpump_homey/issues",
   "dependencies": [],

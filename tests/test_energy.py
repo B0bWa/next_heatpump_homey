@@ -176,3 +176,41 @@ async def test_options_flow_sets_external_meter(hass, fake_modbus):
     coordinator = hass.data[DOMAIN][entry.entry_id]
     assert coordinator.ext_power_entity == "sensor.wp_power"
     assert coordinator.data["Electrical Power Used"] == 1.8
+
+
+async def test_external_meter_reports_rarely(hass, clock):
+    """Zigbee-meter die zijn energiestand maar eens per 2 uur doorgeeft (in één sprong)."""
+    t = EnergyTracker(hass, "t8")
+    true_kwh = 100.0
+    reported = 100.0
+    last_report = clock.now
+    totals = []
+    end = clock.now + timedelta(hours=6, seconds=30)
+    while clock.now < end:
+        clock.now += STEP
+        true_kwh += 1.5 * STEP.total_seconds() / 3600     # werkelijk 1,5 kW
+        if clock.now - last_report >= timedelta(hours=2):
+            reported, last_report = true_kwh, clock.now
+        out = t.process(heating(power=1.4), 1.5, reported)
+        totals.append(out["Electrical Energy"])
+    # Totaal klopt met de meter, en loopt nooit terug
+    assert out["Electrical Energy"] == pytest.approx(true_kwh - 100.0, abs=0.05)
+    assert all(b >= a for a, b in zip(totals, totals[1:]))
+    # Tussendoor geen onzinnige COP (stroom telt voorlopig uit het vermogen)
+    assert out["COP 1h"] == pytest.approx(20 / 60 * CP_WATER * 5 / 1.5, rel=0.1)
+
+
+async def test_external_meter_lower_than_power(hass, clock):
+    """Meter geeft minder aan dan het vermogen: geen daling van het totaal, wel bijstelling."""
+    t = EnergyTracker(hass, "t9")
+    reported = 50.0
+    totals = []
+    for i in range(1, 241):                     # 2 uur, vermogen zegt 2 kW
+        clock.now += STEP
+        if i % 120 == 0:
+            reported += 3.0                     # meter: 3 kWh per uur… maar per uur 1,5 kWh echt
+            reported -= 1.5
+        out = t.process(heating(power=2.0), 2.0, reported)
+        totals.append(out["Electrical Energy"])
+    assert all(b >= a for a, b in zip(totals, totals[1:]))
+    assert t._carry_kwh >= 0

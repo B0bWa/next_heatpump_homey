@@ -1,5 +1,12 @@
 # Wijzigingen
 
+## 0.5.1 — 28-11-2026
+
+- Stroomverbruik met een externe kWh-meter die zijn energiestand maar af en toe doorgeeft (bijv. Zigbee) wordt nu volledig geteld. Eerder konden grote sprongen in de meterstand wegvallen, met dagen zonder stroomverbruik en een te hoge COP als gevolg.
+- Stroom telt eerst uit het vermogen en wordt bijgesteld zodra de meterstand verandert; het totaal loopt nooit terug.
+- Nieuwe melding in de gezondheidscheck als de energieteller van de externe meter niet meeloopt.
+- Actie `reset_energy` om warmte-, stroom- en ontdooitellers, rollende COP, SPF en SCOP opnieuw te beginnen.
+
 ## 0.5.0 — 28-11-2026 (fase 5: rapportage en diagnose)
 
 - Gezondheidscheck met sensor "Health Status" en "Health Problem": vastgelopen of ontbrekende sensoren, aanvoer lager dan retour, geen debiet, externe meter of binnentemperatuur weg, afwijkende interne meting, slechte verbinding.

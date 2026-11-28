@@ -44,6 +44,10 @@ CP_ANTIFREEZE = 3.85
 # wordt niet "overbrugd" — anders zou één oude meting minutenlang meetellen.
 MAX_STEP_S = 300
 
+# Grootste plausibele opgenomen vermogen (kW) bij het controleren van een
+# sprong in de energieteller van de externe meter.
+MAX_PLAUSIBLE_KW = 15.0
+
 # Momentane COP: alleen bij draaiende compressor en voldoende vermogen.
 MIN_POWER_KW_FOR_COP = 0.2
 COP_VALID_RANGE = (0.5, 8.0)
@@ -113,6 +117,11 @@ class EnergyTracker:
         self._last_heat_kw: float | None = None
         self._last_elec_kw: float | None = None
         self._last_ext_kwh: float | None = None
+        self._last_ext_change_ts: float | None = None
+        # Voorlopig (uit het vermogen) geteld sinds de laatste verandering van
+        # de externe meterstand, en een tegoed als de meter minder aangaf.
+        self.provisional_kwh = 0.0
+        self._carry_kwh = 0.0
         self._was_defrosting = False
 
     # ── opslag ──
@@ -139,6 +148,9 @@ class EnergyTracker:
         self._s = _State()
         self._last_ts = None
         self._last_ext_kwh = None
+        self._last_ext_change_ts = None
+        self.provisional_kwh = 0.0
+        self._carry_kwh = 0.0
         self._schedule_save()
 
     # ── hulpwaarden ──
@@ -197,20 +209,47 @@ class EnergyTracker:
                     s.defrost_heat_kwh += -kwh
             if defrosting:
                 s.defrost_seconds += dt
-            if ext_energy_kwh is None and elec_kw is not None and self._last_elec_kw is not None:
-                s.elec_kwh += max(0.0, (elec_kw + self._last_elec_kw) / 2 * dt / 3600)
-        # Externe energiemeter: de toename sinds de vorige cyclus
-        if ext_energy_kwh is not None:
-            if self._last_ext_kwh is not None:
-                delta = ext_energy_kwh - self._last_ext_kwh
-                if 0 <= delta < 5:  # negatief = meter gereset; groot = sprong → negeren
-                    s.elec_kwh += delta
-            self._last_ext_kwh = ext_energy_kwh
+            # Stroom: altijd eerst uit het vermogen (externe meter of intern)…
+            if elec_kw is not None and self._last_elec_kw is not None:
+                est = max(0.0, (elec_kw + self._last_elec_kw) / 2 * dt / 3600)
+                self.provisional_kwh += est
+                if self._carry_kwh > 0:
+                    used = min(self._carry_kwh, est)
+                    self._carry_kwh -= used
+                    est -= used
+                s.elec_kwh += est
         else:
-            # Meter (even) niet beschikbaar: stroom wordt deze cyclus uit het
-            # vermogen berekend. Niet de oude meterstand bewaren, anders telt
-            # de periode dubbel zodra de meter terug is.
+            # Gat in de data (herstart, pomp onbereikbaar/TFT-stand): de
+            # meterstand over het gat niet meetellen, warmte telt daar ook niet.
             self._last_ext_kwh = None
+        # … en bijstellen op de energieteller van de externe meter zodra die
+        # verandert. Zo telt een meter die zijn stand maar af en toe doorgeeft
+        # (bijv. Zigbee) toch volledig mee, zonder dat de COP tussendoor
+        # onzinnig hoog wordt. Totaal blijft altijd stijgend.
+        if ext_energy_kwh is not None:
+            if self._last_ext_kwh is None:
+                self._last_ext_kwh = ext_energy_kwh
+                self._last_ext_change_ts = ts
+                self.provisional_kwh = 0.0
+            elif ext_energy_kwh != self._last_ext_kwh:
+                delta = ext_energy_kwh - self._last_ext_kwh
+                hours = (ts - (self._last_ext_change_ts or ts)) / 3600
+                if 0 < delta <= MAX_PLAUSIBLE_KW * hours + 0.05:
+                    diff = delta - self.provisional_kwh
+                    if diff >= 0:
+                        s.elec_kwh += diff
+                    else:
+                        self._carry_kwh += -diff
+                else:
+                    _LOGGER.debug("Externe meterstand %s → %s genegeerd (reset of sprong)",
+                                  self._last_ext_kwh, ext_energy_kwh)
+                self._last_ext_kwh = ext_energy_kwh
+                self._last_ext_change_ts = ts
+                self.provisional_kwh = 0.0
+        else:
+            # Meter (even) niet beschikbaar: er wordt met het vermogen gerekend.
+            self._last_ext_kwh = None
+            self.provisional_kwh = 0.0
         self._last_ts = ts
         self._last_heat_kw = heat_kw
         self._last_elec_kw = elec_kw

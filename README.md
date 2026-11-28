@@ -58,6 +58,9 @@ springt. De tellers en historie worden bewaard over herstarts heen.
 **Externe kWh-meter.** Kies in de opties een vermogens- en/of energie-entiteit (bijv. een
 PC311-Z-TY via Zigbee2MQTT). W/kW en Wh/kWh worden automatisch omgerekend. Valt de meter even weg,
 dan rekent de integratie tijdelijk met de interne meting zonder dubbel te tellen.
+Geeft de meter zijn energiestand maar af en toe door (bij Zigbee gebruikelijk), dan telt de integratie
+tussendoor uit het vermogen en stelt bij zodra de meterstand verandert. Opnieuw beginnen met tellen: actie
+`next_heatpump_homey.reset_energy`.
 
 ## Fase 3 — stooklijn, nachtstand, verbinding en registerscan
 

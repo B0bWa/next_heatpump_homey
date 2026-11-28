@@ -253,6 +253,16 @@ class Diagnostics:
             if self._held("indoor", self_indoor is None, ts):
                 add("indoor", "warning", f"Binnentemperatuur ({controls.room_entity}) niet beschikbaar")
 
+        # Energieteller van de externe meter loopt niet mee
+        prov = getattr(coordinator.energy, "provisional_kwh", 0.0)
+        if coordinator.ext_energy_entity and prov > 2.0:
+            self._since.setdefault("ext_energy_stale", ts)
+            add("ext_energy_stale", "info",
+                f"Energieteller van de externe meter ({coordinator.ext_energy_entity}) is niet veranderd terwijl "
+                f"er ± {_fmt(prov)} kWh is verbruikt; er wordt tijdelijk met het vermogen gerekend")
+        else:
+            self._since.pop("ext_energy_stale", None)
+
         # Interne vs externe meting
         internal, used = data.get("Unit Input Power"), data.get("Electrical Power Used")
         mismatch = (data.get("Electrical Power Source") == "external" and internal is not None

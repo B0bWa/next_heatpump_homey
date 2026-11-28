@@ -45,7 +45,7 @@ def heating(freq=50, t6=30, t7=35, flow=20, power=2.0, **extra):
 
 
 def make(hass):
-    coord = SimpleNamespace(ext_power_entity=None, controls=None, energy=EnergyTracker(hass, "d"),
+    coord = SimpleNamespace(ext_power_entity=None, ext_energy_entity=None, controls=None, energy=EnergyTracker(hass, "d"),
                             data={"SPF Season": 3.5, "SCOP": 4.1})
     return Diagnostics(hass, coord, "d")
 

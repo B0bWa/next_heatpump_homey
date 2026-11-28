@@ -77,6 +77,10 @@
           "description": "Het rapport ook als melding tonen."
         }
       }
+    },
+    "reset_energy": {
+      "name": "Energietellers wissen",
+      "description": "Zet warmte, stroom, ontdooi-tellers, rollende COP, SPF en SCOP terug naar nul."
     }
   }
 }
