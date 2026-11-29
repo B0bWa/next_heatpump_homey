@@ -30,6 +30,8 @@ Bij het toevoegen kies je hoe de pomp verbonden is:
 | P- en L-parameters, registerscan, relais/ingangen | ✅ | ❌ |
 | CV-ketel-detectie (gebouwmodel) | ✅ relais of P22 | ❌ (leren pauzeert dan niet) |
 
+Stap-voor-stap installatie met Tuya: [docs/installatie-tuya.md](docs/installatie-tuya.md).
+
 Entiteiten die via Tuya niet bestaan, worden bij een Tuya-verbinding niet aangemaakt. Tuya kan kort wegvallen
 als de pomp met de cloud bezig is; de integratie probeert het dan de volgende cyclus opnieuw.
 
