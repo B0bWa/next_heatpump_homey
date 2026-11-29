@@ -190,7 +190,11 @@ class NextCOPSensor(CoordinatorEntity, SensorEntity):
 
 
 class NextCalculatedPowerSensor(CoordinatorEntity, SensorEntity):
-    """Geschat vermogen = Unit Input Voltage x Unit Input Current (netspanning x totale toestelstroom, dus schijnbaar vermogen in VA)."""
+    """Opgenomen vermogen in W.
+
+    Met een externe kWh-meter: het vermogen van die meter. Anders een schatting
+    uit Unit Input Voltage x Unit Input Current (netspanning x totale
+    toestelstroom, dus schijnbaar vermogen in VA)."""
     _attr_has_entity_name = True
 
     def __init__(self, coordinator):
@@ -205,6 +209,8 @@ class NextCalculatedPowerSensor(CoordinatorEntity, SensorEntity):
     @property
     def native_value(self) -> float | None:
         data = self.coordinator.data
+        if data.get("Electrical Power Source") == "external" and data.get("Electrical Power Used") is not None:
+            return round(float(data["Electrical Power Used"]) * 1000, 1)
         try:
             voltage = float(data.get("Unit Input Voltage") or 0)
             current = float(data.get("Unit Input Current") or 0)
@@ -213,6 +219,11 @@ class NextCalculatedPowerSensor(CoordinatorEntity, SensorEntity):
             return round(voltage * current, 1)
         except (TypeError, ValueError):
             return None
+
+    @property
+    def extra_state_attributes(self):
+        external = self.coordinator.data.get("Electrical Power Source") == "external"
+        return {"power_source": "external" if external else "internal (V x I)"}
 
     @property
     def device_info(self):

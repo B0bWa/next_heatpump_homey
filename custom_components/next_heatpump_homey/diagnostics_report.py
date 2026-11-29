@@ -14,6 +14,11 @@ korte uitschieters (opstarten, ontdooien) geen loos alarm geven:
 * geen debiet bij draaiende compressor
 * externe kWh-meter of binnentemperatuur niet beschikbaar
 * interne vermogensmeting wijkt sterk af van de externe meter
+
+Is er een externe kWh-meter ingesteld, dan rekent alles met die meter en is
+het vermogensregister van de pomp (Unit Input Power) alleen nog ter info. Een
+vastgelopen interne meting geeft dan geen waarschuwing meer, en wordt ook niet
+met de externe meter vergeleken.
 * veel mislukte uitlezingen (verbinding)
 
 Prestatierapport (wekelijks en via de actie generate_report)
@@ -202,6 +207,8 @@ class Diagnostics:
 
         # Vastgelopen meetwaarden
         comp = self.c["compressor_seconds"]
+        ext_power = bool(self.coordinator.ext_power_entity)
+        internal_stuck = False
         for key, name, hours in STUCK_KEYS:
             value = data.get(key)
             if value is None:
@@ -212,6 +219,13 @@ class Diagnostics:
                 self._since.pop(f"stuck:{key}", None)
                 continue
             if comp - prev[2] >= hours * 3600:
+                if key == "Unit Input Power":
+                    internal_stuck = True
+                    if ext_power:
+                        # Er wordt met de externe meter gerekend: de interne
+                        # meting doet er niet toe, dus geen waarschuwing.
+                        self._since.pop(f"stuck:{key}", None)
+                        continue
                 self._since.setdefault(f"stuck:{key}", prev[1])
                 add(f"stuck:{key}", "warning",
                     f"{name} staat al {round((ts - prev[1]) / 3600)} uur op {value}, terwijl de compressor draaide")
@@ -265,7 +279,8 @@ class Diagnostics:
 
         # Interne vs externe meting
         internal, used = data.get("Unit Input Power"), data.get("Electrical Power Used")
-        mismatch = (data.get("Electrical Power Source") == "external" and internal is not None
+        mismatch = (data.get("Electrical Power Source") == "external" and not internal_stuck
+                    and internal is not None
                     and used is not None and used > 0.5 and abs(internal - used) / used > 0.5)
         if self._held("power_mismatch", mismatch, ts):
             add("power_mismatch", "info",

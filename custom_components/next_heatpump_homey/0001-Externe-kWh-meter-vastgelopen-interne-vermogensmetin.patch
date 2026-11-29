@@ -1,0 +1,163 @@
+From 8f56317e0eb57080a88c7caf5a004255112f949a Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 09:19:25 +0100
+Subject: [PATCH] Externe kWh-meter: vastgelopen interne vermogensmeting
+ negeren in gezondheidscheck
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01RNdHjvrouRKMKLnyHcmjWK
+---
+ CHANGELOG.md                                    |  6 ++++++
+ .../next_heatpump_homey/diagnostics_report.py   | 17 ++++++++++++++++-
+ .../next_heatpump_homey/manifest.json           |  2 +-
+ custom_components/next_heatpump_homey/sensor.py | 13 ++++++++++++-
+ tests/test_diagnostics.py                       | 17 +++++++++++++++++
+ 5 files changed, 52 insertions(+), 3 deletions(-)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index f507dbf..7d63807 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,5 +1,11 @@
+ # Wijzigingen
+ 
++## 0.5.3 — 29-11-2026
++
++- Met een externe kWh-meter geeft een vastgelopen vermogensregister van de pomp (Unit Input Power) geen waarschuwing/probleem meer in de gezondheidscheck. Alle berekeningen gebruiken dan de externe meter.
++- De vergelijking interne vs. externe meting wordt overgeslagen zolang de interne meting vastzit.
++- Sensor "Calculated Power" toont met een externe meter het vermogen van die meter (attribuut `power_source`), anders zoals voorheen spanning × stroom van de pomp.
++
+ ## 0.5.2 — 28-11-2026
+ 
+ - Entiteiten die zonder "next_homey_" in hun ID zijn aangemaakt (bijv. `sensor.health_status`) krijgen bij het opstarten automatisch het voorvoegsel, zodat het dashboard ze vindt.
+diff --git a/custom_components/next_heatpump_homey/diagnostics_report.py b/custom_components/next_heatpump_homey/diagnostics_report.py
+index b42af6f..b06dc5a 100644
+--- a/custom_components/next_heatpump_homey/diagnostics_report.py
++++ b/custom_components/next_heatpump_homey/diagnostics_report.py
+@@ -14,6 +14,11 @@ korte uitschieters (opstarten, ontdooien) geen loos alarm geven:
+ * geen debiet bij draaiende compressor
+ * externe kWh-meter of binnentemperatuur niet beschikbaar
+ * interne vermogensmeting wijkt sterk af van de externe meter
++
++Is er een externe kWh-meter ingesteld, dan rekent alles met die meter en is
++het vermogensregister van de pomp (Unit Input Power) alleen nog ter info. Een
++vastgelopen interne meting geeft dan geen waarschuwing meer, en wordt ook niet
++met de externe meter vergeleken.
+ * veel mislukte uitlezingen (verbinding)
+ 
+ Prestatierapport (wekelijks en via de actie generate_report)
+@@ -202,6 +207,8 @@ class Diagnostics:
+ 
+         # Vastgelopen meetwaarden
+         comp = self.c["compressor_seconds"]
++        ext_power = bool(self.coordinator.ext_power_entity)
++        internal_stuck = False
+         for key, name, hours in STUCK_KEYS:
+             value = data.get(key)
+             if value is None:
+@@ -212,6 +219,13 @@ class Diagnostics:
+                 self._since.pop(f"stuck:{key}", None)
+                 continue
+             if comp - prev[2] >= hours * 3600:
++                if key == "Unit Input Power":
++                    internal_stuck = True
++                    if ext_power:
++                        # Er wordt met de externe meter gerekend: de interne
++                        # meting doet er niet toe, dus geen waarschuwing.
++                        self._since.pop(f"stuck:{key}", None)
++                        continue
+                 self._since.setdefault(f"stuck:{key}", prev[1])
+                 add(f"stuck:{key}", "warning",
+                     f"{name} staat al {round((ts - prev[1]) / 3600)} uur op {value}, terwijl de compressor draaide")
+@@ -265,7 +279,8 @@ class Diagnostics:
+ 
+         # Interne vs externe meting
+         internal, used = data.get("Unit Input Power"), data.get("Electrical Power Used")
+-        mismatch = (data.get("Electrical Power Source") == "external" and internal is not None
++        mismatch = (data.get("Electrical Power Source") == "external" and not internal_stuck
++                    and internal is not None
+                     and used is not None and used > 0.5 and abs(internal - used) / used > 0.5)
+         if self._held("power_mismatch", mismatch, ts):
+             add("power_mismatch", "info",
+diff --git a/custom_components/next_heatpump_homey/manifest.json b/custom_components/next_heatpump_homey/manifest.json
+index 535b0cc..9ee406f 100644
+--- a/custom_components/next_heatpump_homey/manifest.json
++++ b/custom_components/next_heatpump_homey/manifest.json
+@@ -1,7 +1,7 @@
+ {
+   "domain": "next_heatpump_homey",
+   "name": "Next Heatpump (Homey-port)",
+-  "version": "0.5.2",
++  "version": "0.5.3",
+   "documentation": "https://github.com/B0bWa/next_heatpump_homey",
+   "issue_tracker": "https://github.com/B0bWa/next_heatpump_homey/issues",
+   "dependencies": [],
+diff --git a/custom_components/next_heatpump_homey/sensor.py b/custom_components/next_heatpump_homey/sensor.py
+index 8cedbc3..963cce1 100644
+--- a/custom_components/next_heatpump_homey/sensor.py
++++ b/custom_components/next_heatpump_homey/sensor.py
+@@ -190,7 +190,11 @@ class NextCOPSensor(CoordinatorEntity, SensorEntity):
+ 
+ 
+ class NextCalculatedPowerSensor(CoordinatorEntity, SensorEntity):
+-    """Geschat vermogen = Unit Input Voltage x Unit Input Current (netspanning x totale toestelstroom, dus schijnbaar vermogen in VA)."""
++    """Opgenomen vermogen in W.
++
++    Met een externe kWh-meter: het vermogen van die meter. Anders een schatting
++    uit Unit Input Voltage x Unit Input Current (netspanning x totale
++    toestelstroom, dus schijnbaar vermogen in VA)."""
+     _attr_has_entity_name = True
+ 
+     def __init__(self, coordinator):
+@@ -205,6 +209,8 @@ class NextCalculatedPowerSensor(CoordinatorEntity, SensorEntity):
+     @property
+     def native_value(self) -> float | None:
+         data = self.coordinator.data
++        if data.get("Electrical Power Source") == "external" and data.get("Electrical Power Used") is not None:
++            return round(float(data["Electrical Power Used"]) * 1000, 1)
+         try:
+             voltage = float(data.get("Unit Input Voltage") or 0)
+             current = float(data.get("Unit Input Current") or 0)
+@@ -214,6 +220,11 @@ class NextCalculatedPowerSensor(CoordinatorEntity, SensorEntity):
+         except (TypeError, ValueError):
+             return None
+ 
++    @property
++    def extra_state_attributes(self):
++        external = self.coordinator.data.get("Electrical Power Source") == "external"
++        return {"power_source": "external" if external else "internal (V x I)"}
++
+     @property
+     def device_info(self):
+         return device_info(self.coordinator.config_entry.entry_id)
+diff --git a/tests/test_diagnostics.py b/tests/test_diagnostics.py
+index cb98dea..6377e5e 100644
+--- a/tests/test_diagnostics.py
++++ b/tests/test_diagnostics.py
+@@ -91,6 +91,23 @@ async def test_stuck_sensor(hass, clock):
+     assert "stuck:Water Outlet Temp. T7" not in [i["code"] for i in out["Health Issues"]]
+ 
+ 
++async def test_stuck_internal_power_ignored_with_external_meter(hass, clock):
++    """Met externe kWh-meter: vastgelopen Unit Input Power geeft geen waarschuwing
++    en wordt ook niet met de externe meter vergeleken."""
++    diag = make(hass)
++    diag.coordinator.ext_power_entity = "sensor.stroommeter_power"
++    ext = lambda: heating(power=1.44, t7=35 + (clock.now.minute % 2),   # noqa: E731
++                          **{"Electrical Power Source": "external", "Electrical Power Used": 3.5})
++    out = run(diag, clock, ext, timedelta(hours=4))
++    codes = [i["code"] for i in out["Health Issues"]]
++    assert "stuck:Unit Input Power" not in codes
++    assert "power_mismatch" not in codes
++    # Zonder externe meter blijft de waarschuwing wel bestaan
++    diag2 = make(hass)
++    out = run(diag2, clock, lambda: heating(power=1.44, t7=35 + (clock.now.minute % 2)), timedelta(hours=4))
++    assert "stuck:Unit Input Power" in [i["code"] for i in out["Health Issues"]]
++
++
+ async def test_negative_dt_and_no_flow_need_to_persist(hass, clock):
+     diag = make(hass)
+     out = run(diag, clock, lambda: heating(t6=35, t7=30, flow=0), timedelta(minutes=4))
+-- 
+2.43.0
+
