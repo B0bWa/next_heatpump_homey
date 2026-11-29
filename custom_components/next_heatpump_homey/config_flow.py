@@ -14,6 +14,10 @@ from .const import (
     CONF_EXT_POWER, CONF_EXT_ENERGY, CONF_WEATHER, CONF_ROOM, CONF_PRICE, CONF_SOLAR,
 )
 from homeassistant.helpers import selector
+from .tuya import (
+    CONF_CONNECTION, CONNECTION_MODBUS, CONNECTION_TUYA,
+    CONF_DEVICE_ID, CONF_LOCAL_KEY, CONF_PROTOCOL, PROTOCOL_VERSIONS,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -26,6 +30,45 @@ class NextConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     VERSION = 1
 
     async def async_step_user(self, user_input=None):
+        """Kies de verbindingssoort."""
+        return self.async_show_menu(step_id="user", menu_options=["modbus", "tuya"])
+
+    async def async_step_tuya(self, user_input=None):
+        """Tuya lokaal: IP, device ID, local key en protocolversie."""
+        errors = {}
+        if user_input is not None:
+            def _check():
+                import tinytuya  # noqa: PLC0415
+                dev = tinytuya.Device(user_input[CONF_DEVICE_ID], address=user_input[CONF_HOST],
+                                      local_key=user_input[CONF_LOCAL_KEY],
+                                      version=float(user_input[CONF_PROTOCOL]))
+                dev.set_socketTimeout(5)
+                result = dev.status()
+                return isinstance(result, dict) and isinstance(result.get("dps"), dict)
+
+            try:
+                ok = await self.hass.async_add_executor_job(_check)
+            except Exception:  # noqa: BLE001
+                ok = False
+            if not ok:
+                errors["base"] = "cannot_connect_tuya"
+            else:
+                await self.async_set_unique_id(user_input[CONF_DEVICE_ID])
+                self._abort_if_unique_id_configured()
+                return self.async_create_entry(
+                    title=f"Next Heatpump Homey-port Tuya ({user_input[CONF_HOST]})",
+                    data={**user_input, CONF_CONNECTION: CONNECTION_TUYA},
+                )
+        schema = vol.Schema({
+            vol.Required(CONF_HOST): str,
+            vol.Required(CONF_DEVICE_ID): str,
+            vol.Required(CONF_LOCAL_KEY): str,
+            vol.Required(CONF_PROTOCOL, default="3.4"): vol.In(PROTOCOL_VERSIONS),
+            vol.Required(CONF_SCAN_INTERVAL, default=DEFAULT_SCAN_INTERVAL): int,
+        })
+        return self.async_show_form(step_id="tuya", data_schema=schema, errors=errors)
+
+    async def async_step_modbus(self, user_input=None):
         errors = {}
 
         if user_input is not None:
@@ -49,7 +92,7 @@ class NextConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             if not errors:
                 return self.async_create_entry(
                     title=f"Next Heatpump Homey-port ({user_input[CONF_HOST]})",
-                    data=user_input,
+                    data={**user_input, CONF_CONNECTION: CONNECTION_MODBUS},
                 )
 
         schema = vol.Schema(
@@ -64,7 +107,7 @@ class NextConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         )
 
         return self.async_show_form(
-            step_id="user",
+            step_id="modbus",
             data_schema=schema,
             errors=errors,
         )

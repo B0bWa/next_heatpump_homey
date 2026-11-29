@@ -24,6 +24,7 @@ from .const import (
     EXTRA_SENSORS_DISABLED_BY_DEFAULT,
 )
 from .coordinator import NextCoordinator
+from .tuya import supports_entity
 from .control_entities import control_sensors
 
 
@@ -75,6 +76,7 @@ async def async_setup_entry(
     entities += [NextDataSensor(coordinator, *spec) for spec in ENERGY_SENSORS]
 
     entities += control_sensors(coordinator)
+    entities = [e for e in entities if supports_entity(coordinator, e)]
     async_add_entities(entities)
 
 
@@ -232,6 +234,7 @@ class NextCalculatedPowerSensor(CoordinatorEntity, SensorEntity):
 
 class NextRefrigerantSensor(CoordinatorEntity, SensorEntity):
     """Koelmiddeltype sensor — toont R32/R290/R410A op basis van P119 (0x0177)."""
+    _modbus_only = True
     _attr_has_entity_name = True
 
     def __init__(self, coordinator):
@@ -422,6 +425,7 @@ class NextVersionSensor(CoordinatorEntity, SensorEntity):
 
 class NextProductTypeSensor(CoordinatorEntity, SensorEntity):
     """Product Type (0x0361) — zie PRODUCT_TYPE_MAP in const.py."""
+    _modbus_only = True
     _attr_has_entity_name = True
 
     def __init__(self, coordinator):
@@ -454,6 +458,7 @@ class NextProductTypeIdSensor(CoordinatorEntity, SensorEntity):
     (0x0361), zie PRODUCT_TYPE_ID_MAP in const.py (incl. een gevlagde
     inconsistentie in de manual bij Product Type=2).
     """
+    _modbus_only = True
     _attr_has_entity_name = True
 
     def __init__(self, coordinator):

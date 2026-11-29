@@ -9,6 +9,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import device_info, DEVICE_NAME, DOMAIN, SELECT_REGISTERS
 from .coordinator import NextCoordinator
+from .tuya import supports_entity
 from .control_entities import control_selects
 from .parameter_entities import ParamSelect, parameter_list
 
@@ -24,6 +25,7 @@ async def async_setup_entry(
     # Homey-port: P-/L-parameters met een keuzelijst (standaard uit)
     entities += [ParamSelect(coordinator, p) for p in parameter_list(with_options=True)]
     entities += control_selects(coordinator)
+    entities = [e for e in entities if supports_entity(coordinator, e)]
     async_add_entities(entities)
 
 

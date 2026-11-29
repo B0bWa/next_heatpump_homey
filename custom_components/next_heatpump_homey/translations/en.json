@@ -2,6 +2,14 @@
   "config": {
     "step": {
       "user": {
+        "title": "Next Heatpump R290 (Homey port)",
+        "description": "How is the heat pump connected?",
+        "menu_options": {
+          "modbus": "Modbus TCP (RS485 gateway, e.g. Elfin EW11A) — recommended, all features",
+          "tuya": "Tuya local (Wi-Fi) — limited features"
+        }
+      },
+      "modbus": {
         "title": "Next Heatpump R290 (Homey-port)",
         "description": "Connect via Modbus TCP (e.g. Elfin EW11A). Do not run this integration together with Next_heatpump on the same gateway.",
         "data": {
@@ -10,10 +18,25 @@
           "slave": "Modbus slave ID (default 1)",
           "scan_interval": "Scan interval (seconds)"
         }
+      },
+      "tuya": {
+        "title": "Tuya local",
+        "description": "Get the device ID and local key from the Tuya IoT developer platform. Not available via Tuya: installer parameters, register scan, individual fault bits and silent limits.",
+        "data": {
+          "host": "Heat pump IP address",
+          "device_id": "Device ID",
+          "local_key": "Local key",
+          "protocol_version": "Protocol version",
+          "scan_interval": "Scan interval (seconds)"
+        }
       }
     },
     "error": {
-      "cannot_connect": "Cannot connect. Check IP, port, and that the EW11 is online."
+      "cannot_connect": "Cannot connect. Check IP, port, and that the EW11 is online.",
+      "cannot_connect_tuya": "No response via Tuya. Check IP address, device ID, local key and protocol version (usually 3.3 or 3.4)."
+    },
+    "abort": {
+      "already_configured": "This heat pump has already been added."
     }
   },
   "options": {

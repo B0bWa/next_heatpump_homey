@@ -23,6 +23,7 @@ from .const import (
     UNIT_CONTROL_BITS,
 )
 from .coordinator import NextCoordinator
+from .tuya import supports_entity
 from .control_entities import control_binary_sensors
 
 
@@ -59,6 +60,7 @@ async def async_setup_entry(
         ent._attr_entity_registry_enabled_default = False
         entities.append(ent)
     entities += control_binary_sensors(coordinator)
+    entities = [e for e in entities if supports_entity(coordinator, e)]
     async_add_entities(entities)
 
 

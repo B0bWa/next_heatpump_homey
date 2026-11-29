@@ -163,6 +163,8 @@ class Controls:
         return speed * {"m/s": 3.6, "mph": 1.609, "kn": 1.852}.get(unit, 1.0)
 
     async def _write(self, address: int, value: int) -> bool:
+        if not self.coordinator.can_write(address):
+            return False  # bijv. via Tuya niet beschikbaar (P88/P89): stil overslaan
         ok = await self.hass.async_add_executor_job(self.coordinator.write_register, address, value)
         if not ok:
             _LOGGER.warning("Schrijven naar 0x%04X (%s) mislukt", address, value)

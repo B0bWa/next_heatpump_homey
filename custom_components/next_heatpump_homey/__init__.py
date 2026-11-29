@@ -29,6 +29,9 @@ from .diagnostics_report import Diagnostics
 from homeassistant.helpers.event import async_track_time_change
 from .controls import Controls, Settings, compare_scans, latest_scans, save_scan, scan_registers
 from .coordinator import NextCoordinator
+from .tuya import (
+    CONF_CONNECTION, CONNECTION_TUYA, CONF_DEVICE_ID, CONF_LOCAL_KEY, CONF_PROTOCOL, TuyaCoordinator,
+)
 
 PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR, Platform.NUMBER, Platform.SWITCH, Platform.SELECT, Platform.CLIMATE, Platform.TIME]
 
@@ -41,7 +44,26 @@ def _opt(entry: ConfigEntry, key: str, default):
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    coordinator = NextCoordinator(
+    if entry.data.get(CONF_CONNECTION) == CONNECTION_TUYA:
+        coordinator = TuyaCoordinator(
+            hass,
+            host=entry.data[CONF_HOST],
+            device_id=entry.data[CONF_DEVICE_ID],
+            local_key=entry.data[CONF_LOCAL_KEY],
+            protocol=entry.data.get(CONF_PROTOCOL, "3.4"),
+            scan_interval=_opt(entry, CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL),
+            entry_id=entry.entry_id,
+            ext_power_entity=entry.options.get(CONF_EXT_POWER),
+            ext_energy_entity=entry.options.get(CONF_EXT_ENERGY),
+        )
+    else:
+        coordinator = _modbus_coordinator(hass, entry)
+    await _async_finish_setup(hass, entry, coordinator)
+    return True
+
+
+def _modbus_coordinator(hass: HomeAssistant, entry: ConfigEntry) -> NextCoordinator:
+    return NextCoordinator(
         hass,
         host=entry.data[CONF_HOST],
         port=entry.data.get(CONF_PORT, DEFAULT_PORT),
@@ -53,6 +75,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         ext_power_entity=entry.options.get(CONF_EXT_POWER),
         ext_energy_entity=entry.options.get(CONF_EXT_ENERGY),
     )
+
+
+async def _async_finish_setup(hass: HomeAssistant, entry: ConfigEntry, coordinator) -> None:
     await coordinator.energy.async_load()
     settings = Settings(hass, entry.entry_id)
     await settings.async_load()
@@ -104,6 +129,8 @@ def _register_services(hass: HomeAssistant) -> None:
         if not coordinators:
             raise HomeAssistantError("Integratie niet geladen")
         coordinator = coordinators[0]
+        if getattr(coordinator, "transport", "modbus") != "modbus":
+            raise HomeAssistantError("Een registerscan kan alleen via een Modbus-verbinding")
         if not coordinator.last_update_success:
             raise HomeAssistantError("Warmtepomp niet verbonden (staat de schakelaar op TFT?)")
         registers = await hass.async_add_executor_job(scan_registers, coordinator)

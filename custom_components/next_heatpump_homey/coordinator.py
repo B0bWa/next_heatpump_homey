@@ -159,6 +159,10 @@ _NUMBER_RUNS = _contiguous_runs(
 
 
 class NextCoordinator(DataUpdateCoordinator):
+    transport = "modbus"
+
+    def can_write(self, address: int) -> bool:
+        return True
 
     def __init__(self, hass, host, port, slave, scan_interval,
                  expert_mode: bool = False, param_interval: int = DEFAULT_PARAM_INTERVAL,

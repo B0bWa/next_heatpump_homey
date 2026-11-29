@@ -3,6 +3,14 @@
     "step": {
       "user": {
         "title": "Next Heatpump R290 (Homey-port)",
+        "description": "Hoe is de warmtepomp verbonden?",
+        "menu_options": {
+          "modbus": "Modbus TCP (RS485-gateway, bijv. Elfin EW11A) — aanbevolen, alle functies",
+          "tuya": "Tuya lokaal (wifi) — beperkte functies"
+        }
+      },
+      "modbus": {
+        "title": "Next Heatpump R290 (Homey-port)",
         "description": "Verbinden via Modbus TCP (bijv. Elfin EW11A). Gebruik deze integratie niet tegelijk met Next_heatpump op dezelfde gateway.",
         "data": {
           "host": "IP-adres",
@@ -10,10 +18,25 @@
           "slave": "Modbus slave-ID (standaard 1)",
           "scan_interval": "Scaninterval (seconden)"
         }
+      },
+      "tuya": {
+        "title": "Tuya lokaal",
+        "description": "Device ID en local key haal je uit het Tuya IoT-ontwikkelaarsplatform. Niet beschikbaar via Tuya: installateursparameters, registerscan, losse foutbits en silent-grenzen.",
+        "data": {
+          "host": "IP-adres van de warmtepomp",
+          "device_id": "Device ID",
+          "local_key": "Local key",
+          "protocol_version": "Protocolversie",
+          "scan_interval": "Scaninterval (seconden)"
+        }
       }
     },
     "error": {
-      "cannot_connect": "Kan niet verbinden. Controleer IP, poort en of de EW11 online is."
+      "cannot_connect": "Kan niet verbinden. Controleer IP, poort en of de EW11 online is.",
+      "cannot_connect_tuya": "Geen antwoord via Tuya. Controleer IP-adres, device ID, local key en protocolversie (meestal 3.3 of 3.4)."
+    },
+    "abort": {
+      "already_configured": "Deze warmtepomp is al toegevoegd."
     }
   },
   "options": {

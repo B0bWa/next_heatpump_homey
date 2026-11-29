@@ -10,6 +10,29 @@ Modbus TCP met een RS485-gateway zoals de Elfin EW11A.
 > Dit is een eigen Python-implementatie voor Home Assistant, **geen officiële versie** van die app
 > en niet door HHI ondersteund. Problemen met deze integratie horen hier thuis, niet bij HHI.
 
+## Verbinding: Modbus of Tuya
+
+Bij het toevoegen kies je hoe de pomp verbonden is:
+
+* **Modbus TCP** (aanbevolen) — via een RS485-gateway zoals de Elfin EW11A. Alle functies.
+* **Tuya lokaal** — via de wifi-module van de pomp, zonder extra hardware. Nodig: IP-adres, *device ID*,
+  *local key* (uit het [Tuya IoT-ontwikkelaarsplatform](https://iot.tuya.com)) en de protocolversie (meestal 3.3
+  of 3.4). De DP-nummers komen uit HHI's Tuya-app voor de Adlar Aurora.
+
+| Functie | Modbus | Tuya |
+|---|---|---|
+| Temperaturen, debiet, vermogen, energieteller, aan/uit, modus, setpoints verwarming en tapwater | ✅ | ✅ |
+| Werkstand (Standaard/Boost/Eco), stooklijnkeuze pomp | ✅ | ✅ |
+| COP & energie, stooklijn in HA, slimme regeling, weekrapport | ✅ | ✅ |
+| Nachtstand | ✅ Eco + compressor-/ventilatorgrens | ⚠️ alleen Eco (geen P88/P89) |
+| Storingen | ✅ alle foutbits | ⚠️ één storingscode |
+| Setpoint koelen / vloerverwarming, geforceerde besturing | ✅ | ❌ |
+| P- en L-parameters, registerscan, relais/ingangen | ✅ | ❌ |
+| CV-ketel-detectie (gebouwmodel) | ✅ relais of P22 | ❌ (leren pauzeert dan niet) |
+
+Entiteiten die via Tuya niet bestaan, worden bij een Tuya-verbinding niet aangemaakt. Tuya kan kort wegvallen
+als de pomp met de cloud bezig is; de integratie probeert het dan de volgende cyclus opnieuw.
+
 ## ⚠️ Niet tegelijk gebruiken met Next_heatpump
 
 Beide integraties lezen dezelfde RS485-bus uit. Laat er maar **één tegelijk** actief:

@@ -9,6 +9,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import device_info, DEVICE_NAME, DOMAIN, SWITCH_REGISTER, FORCE_CONTROL_REGISTER, FORCE_CONTROL_BITS
 from .coordinator import NextCoordinator
+from .tuya import supports_entity
 from .control_entities import control_switches
 
 
@@ -22,6 +23,7 @@ async def async_setup_entry(
         for mask, name in FORCE_CONTROL_BITS
     ]
     entities += control_switches(coordinator)
+    entities = [e for e in entities if supports_entity(coordinator, e)]
     async_add_entities(entities)
 
 

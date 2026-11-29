@@ -17,6 +17,7 @@ from .const import (
     ELECTRIC_HEATER_REGISTERS,
 )
 from .coordinator import NextCoordinator
+from .tuya import supports_entity
 from .control_entities import control_numbers
 from .parameter_entities import ParamNumber, parameter_list
 
@@ -46,6 +47,7 @@ async def async_setup_entry(
     # Homey-port: numerieke P-/L-parameters (standaard uit)
     entities += [ParamNumber(coordinator, p) for p in parameter_list(with_options=False)]
     entities += control_numbers(coordinator)
+    entities = [e for e in entities if supports_entity(coordinator, e)]
     async_add_entities(entities)
 
 

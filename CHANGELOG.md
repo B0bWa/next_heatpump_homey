@@ -1,5 +1,12 @@
 # Wijzigingen
 
+## 0.6.0 — 29-11-2026
+
+- Nieuwe verbindingssoort **Tuya lokaal** naast Modbus: kies bij het toevoegen hoe de pomp verbonden is.
+- Via Tuya werken uitlezen, aan/uit, modus, setpoints verwarming en tapwater, werkstand, stooklijnkeuze, COP en energie, stooklijn in HA, nachtstand (alleen Eco), slimme regeling en weekrapport.
+- Entiteiten die via Tuya niet bestaan (parameters, foutbits, silent-grenzen e.d.) worden dan niet aangemaakt; de registerscan meldt dat hij alleen via Modbus werkt.
+- Bestaande Modbus-installaties veranderen niet.
+
 ## 0.5.2 — 28-11-2026
 
 - Entiteiten die zonder "next_homey_" in hun ID zijn aangemaakt (bijv. `sensor.health_status`) krijgen bij het opstarten automatisch het voorvoegsel, zodat het dashboard ze vindt.
