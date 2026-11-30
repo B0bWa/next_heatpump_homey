@@ -246,3 +246,20 @@ def test_parse_prices_enever():
     prices = parse_prices(attrs)
     assert len(prices) == 96
     assert prices[4] == (base + timedelta(hours=1), pytest.approx(0.204))
+
+
+async def test_no_windup_when_pump_switched_off(hass):
+    c = FakeControls(hass)
+    a = Adaptive(hass, c, "t10")
+    c.settings.set("adaptive_mode", "Actief")
+    now = datetime(2026, 12, 1, 12, 0, tzinfo=TZ)
+    c.indoor = 18.9                                   # te koud, maar pomp met de hand uit
+    for k in range(24):
+        info = a.process(pump(**{"ON/OFF": False, "Temp. Set Heating": a.last_rec}),
+                         now + timedelta(minutes=5 * k), CURVE)
+    assert info["integral_paused"] == "pomp staat uit"
+    assert a.integral == 0
+    a.integral = 5.0
+    c.settings.set("adaptive_mode", "Uit")
+    a.process(pump(), now + timedelta(hours=3), CURVE)
+    assert a.integral == 0                            # 'Uit' wist het I-deel

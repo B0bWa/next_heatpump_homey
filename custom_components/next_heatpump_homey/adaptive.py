@@ -546,6 +546,8 @@ class Adaptive:
         pause = None
         if mode != MODE_ACTIVE:
             pause = "meekijken" if mode == MODE_ADVICE else "uit"
+        elif data.get("ON/OFF") is False:
+            pause = "pomp staat uit"
         elif coast:
             pause = "afremmen"
         elif data.get("Running Status: System Frosting"):
@@ -564,6 +566,10 @@ class Adaptive:
         if pause is None:
             self.integral = _clamp(self.integral + ki * error, -I_MAX, I_MAX)
 
+        if mode == MODE_OFF:
+            # 'Uit' wist het opgebouwde I-deel: zo begin je na het weer
+            # aanzetten opnieuw (bijv. na een periode met de pomp uit).
+            self.integral = 0.0
         p_term = kp * error
         u = _clamp(p_term + self.integral, -U_MAX, U_MAX)
         raw = float(basis) + u

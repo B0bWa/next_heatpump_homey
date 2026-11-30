@@ -1,5 +1,10 @@
 # Wijzigingen
 
+## 0.6.1 — 30-11-2026
+
+- Slimme regeling: de bijsturing loopt niet meer op zolang de warmtepomp met de hand is uitgezet.
+- De stand "Uit" van de slimme regeling wist de opgebouwde bijsturing, zodat je daarna opnieuw begint.
+
 ## 0.6.0 — 29-11-2026
 
 - Nieuwe verbindingssoort **Tuya lokaal** naast Modbus: kies bij het toevoegen hoe de pomp verbonden is.
