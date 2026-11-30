@@ -11,7 +11,7 @@ from homeassistant.core import callback
 from .const import (
     DOMAIN, DEFAULT_PORT, DEFAULT_SLAVE, DEFAULT_SCAN_INTERVAL,
     CONF_EXPERT_MODE, CONF_PARAM_INTERVAL, DEFAULT_PARAM_INTERVAL,
-    CONF_EXT_POWER, CONF_EXT_ENERGY, CONF_WEATHER, CONF_ROOM, CONF_PRICE, CONF_SOLAR,
+    CONF_EXT_POWER, CONF_EXT_ENERGY, CONF_WEATHER, CONF_ROOM, CONF_PRICE, CONF_SOLAR, CONF_PHASE_CURRENT,
 )
 from homeassistant.helpers import selector
 from .tuya import (
@@ -185,6 +185,13 @@ class NextOptionsFlow(config_entries.OptionsFlow):
                     CONF_PRICE,
                     description={"suggested_value": self._config_entry.options.get(CONF_PRICE)},
                 ): selector.EntitySelector(selector.EntitySelectorConfig(domain="sensor")),
+                # Fasebewaking
+                vol.Optional(
+                    CONF_PHASE_CURRENT,
+                    description={"suggested_value": self._config_entry.options.get(CONF_PHASE_CURRENT)},
+                ): selector.EntitySelector(
+                    selector.EntitySelectorConfig(domain="sensor", device_class="current")
+                ),
             }
         )
         return self.async_show_form(step_id="init", data_schema=schema)

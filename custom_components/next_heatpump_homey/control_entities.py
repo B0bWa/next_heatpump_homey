@@ -273,6 +273,20 @@ class LastReportSensor(_ControlBase, SensorEntity):
         return {k: r.get(k) for k in ("start", "cop", "heat_kwh", "elec_kwh", "advice_count", "file", "markdown")}
 
 
+class PhaseGuardSensor(_ControlBase, BinarySensorEntity):
+    """Fasebewaking actief (warmtepomp zuiniger of uit)."""
+
+    @property
+    def is_on(self) -> bool:
+        return bool(self._settings.get("pg_level"))
+
+    @property
+    def extra_state_attributes(self):
+        info = dict(self.coordinator.controls.guard_info)
+        info["level_name"] = {0: "vrij", 1: "zuinig", 2: "uit"}.get(info.get("level", 0))
+        return info
+
+
 class PumpConnectedSensor(_ControlBase, BinarySensorEntity):
     """Aan = HA (EW11A) praat met de pomp; uit = niet bereikbaar (bijv. TFT-stand)."""
     _attr_device_class = BinarySensorDeviceClass.CONNECTIVITY
@@ -295,6 +309,9 @@ def control_switches(coordinator):
         ControlSwitch(coordinator, "price_enabled", "Price Optimization", "mdi:cash-clock"),
         ControlSwitch(coordinator, "follow_thermostat", "Follow Thermostat Setpoint", "mdi:thermostat"),
         ControlSwitch(coordinator, "report_enabled", "Weekly Report", "mdi:file-chart-outline"),
+        ControlSwitch(coordinator, "pg_enabled", "Phase Guard", "mdi:current-ac"),
+        ControlSwitch(coordinator, "pg_manual", "Phase Guard Manual Economy", "mdi:hand-back-left"),
+        ControlSwitch(coordinator, "pg_allow_off", "Phase Guard Allow Switch Off", "mdi:power-plug-off"),
     ]
 
 
@@ -331,6 +348,9 @@ def control_numbers(coordinator):
                       "%", 5, 45, 5),
         ControlNumber(coordinator, "night_max_freq", "Night Mode Max Compressor Frequency",
                       "mdi:sine-wave", "Hz", 20, 70, 1),
+        ControlNumber(coordinator, "pg_limit", "Phase Guard Limit", "mdi:current-ac", "A", 5, 63, 0.5),
+        ControlNumber(coordinator, "pg_release", "Phase Guard Release", "mdi:current-ac", "A", 5, 63, 0.5),
+        ControlNumber(coordinator, "pg_freq", "Phase Guard Compressor Limit", "mdi:sine-wave", "Hz", 20, 60, 1),
         ControlNumber(coordinator, "night_max_fan", "Night Mode Max Fan Frequency",
                       "mdi:fan-chevron-down", "Hz", 0, 60, 1),
     ]
@@ -370,5 +390,6 @@ def control_binary_sensors(coordinator):
         NightActiveSensor(coordinator, "night_active", "Night Mode Active", "mdi:weather-night"),
         PumpConnectedSensor(coordinator, "connected", "Pump Connected", "mdi:lan-connect"),
         BoilerSensor(coordinator, "boiler", "Boiler Possibly Active", "mdi:fire"),
+        PhaseGuardSensor(coordinator, "phase_guard", "Phase Guard Active", "mdi:shield-alert-outline"),
         HealthProblemSensor(coordinator, "health_problem", "Health Problem", "mdi:alert-decagram-outline"),
     ]

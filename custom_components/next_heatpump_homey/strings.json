@@ -53,7 +53,8 @@
           "weather_entity": "Weer-entiteit (voor windcorrectie, optioneel)",
           "room_temperature_entity": "Binnentemperatuur (sensor of thermostaat, optioneel)",
           "solar_power_entity": "Opwekvermogen zonnepanelen (optioneel)",
-          "price_entity": "Prijssensor met prijslijst (optioneel)"
+          "price_entity": "Prijssensor met prijslijst (optioneel)",
+          "phase_current_entity": "Stroom van de fase van de warmtepomp (fasebewaking, optioneel)"
         }
       }
     }

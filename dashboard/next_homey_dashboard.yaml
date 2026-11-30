@@ -204,6 +204,35 @@ views:
             name: Max. ventilator 's nachts (0 = niet aanpassen)
 
       - type: entities
+        title: Fasebewaking
+        show_header_toggle: false
+        state_color: true
+        entities:
+          - entity: switch.next_homey_phase_guard
+            name: Automatisch (op fasestroom)
+          - entity: switch.next_homey_phase_guard_manual_economy
+            name: Handmatig zuinig
+          - entity: binary_sensor.next_homey_phase_guard_active
+            name: Nu actief
+          - type: attribute
+            entity: binary_sensor.next_homey_phase_guard_active
+            attribute: phase_current
+            name: Fasestroom
+            suffix: A
+          - type: attribute
+            entity: binary_sensor.next_homey_phase_guard_active
+            attribute: level_name
+            name: Niveau
+          - entity: number.next_homey_phase_guard_limit
+            name: Ingrijpen boven
+          - entity: number.next_homey_phase_guard_release
+            name: Vrijgeven onder (5 min)
+          - entity: number.next_homey_phase_guard_compressor_limit
+            name: Compressorgrens tijdens zuinig
+          - entity: switch.next_homey_phase_guard_allow_switch_off
+            name: Pomp mag helemaal uit
+
+      - type: entities
         title: Silent/Eco-grenzen (overdag)
         show_header_toggle: false
         entities:

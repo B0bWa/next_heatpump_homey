@@ -580,3 +580,6 @@ def device_info(entry_id: str):
         manufacturer="Heative",
         model="Next R290 (Homey-port)",
     )
+
+# Fasebewaking: stroom per fase (bijv. P1-meter), optioneel
+CONF_PHASE_CURRENT = "phase_current_entity"

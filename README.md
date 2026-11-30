@@ -213,6 +213,23 @@ storingen, verbinding en adviezen. Het rapport verschijnt als melding, staat in 
 `next_heatpump_homey.generate_report` (optioneel `days`). Het eerste rapport bevat alleen energie en COP; de
 bedrijfstellers lopen vanaf deze versie.
 
+## Fasebewaking
+
+Voorkomt dat de hoofdzekering doorslaat als de warmtepomp samen met andere grote verbruikers op dezelfde fase
+draait. Kies in de opties de **stroom van de fase van de warmtepomp** (bijv. van de P1-meter).
+
+| Entiteit | Standaard | Wat |
+|---|---|---|
+| *Phase Guard* | uit | Automatisch ingrijpen op de fasestroom |
+| *Phase Guard Manual Economy* | uit | Zelf de pomp zuinig zetten, los van de stroom |
+| *Phase Guard Limit* / *Release* | 22 A / 18 A | Ingrijpen boven, vrijgeven 5 min onder |
+| *Phase Guard Compressor Limit* | 30 Hz | Compressorgrens (P88) tijdens zuinig draaien |
+| *Phase Guard Allow Switch Off* | uit | Mag de pomp helemaal uit als zuinig na 2 min niet genoeg is |
+
+Zuinig = Eco-stand met de lage compressorgrens; na afloop wordt teruggezet wat er stond (ook als de nachtstand
+actief was). `binary_sensor.next_homey_phase_guard_active` toont het niveau en de gemeten stroom. Via Tuya kan
+alleen de Eco-stand (en eventueel uitzetten), geen compressorgrens.
+
 ### Expertmodus
 
 P- en L-parameters zijn standaard **alleen-lezen**. Schrijven kan pas na het aanzetten van

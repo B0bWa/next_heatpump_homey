@@ -23,6 +23,7 @@ from .const import (
     SCAN_DIR,
     CONF_PRICE,
     CONF_SOLAR,
+    CONF_PHASE_CURRENT,
 )
 from .adaptive import Adaptive
 from .diagnostics_report import Diagnostics
@@ -84,6 +85,7 @@ async def _async_finish_setup(hass: HomeAssistant, entry: ConfigEntry, coordinat
     coordinator.controls = Controls(hass, coordinator, settings)
     coordinator.controls.weather_entity = entry.options.get(CONF_WEATHER)
     coordinator.controls.room_entity = entry.options.get(CONF_ROOM)
+    coordinator.controls.phase_entity = entry.options.get(CONF_PHASE_CURRENT)
     adaptive = Adaptive(hass, coordinator.controls, entry.entry_id)
     await adaptive.async_load()
     adaptive.price_entity = entry.options.get(CONF_PRICE)

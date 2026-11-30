@@ -565,6 +565,8 @@ class Adaptive:
             pause = "meekijken" if mode == MODE_ADVICE else "uit"
         elif data.get("ON/OFF") is False:
             pause = "pomp staat uit"
+        elif s.get("pg_level"):
+            pause = "fasebewaking actief"
         elif recovering:
             pause = "inhaalslag na gewijzigde temperatuur"
         elif coast:

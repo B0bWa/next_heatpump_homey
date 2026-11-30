@@ -1,5 +1,12 @@
 # Wijzigingen
 
+## 0.7.0 — 30-11-2026
+
+- Fasebewaking: zet de warmtepomp automatisch zuiniger (Eco + compressorgrens) als de stroom op zijn fase boven een instelbare grens komt, en zet alles terug als de stroom weer laag is. Optioneel mag de pomp helemaal uit.
+- Schakelaar "Handmatig zuinig" om de pomp zelf zuinig te zetten.
+- Opties: stroomsensor van de fase kiezen. Dashboard: kaart "Fasebewaking" op Bediening.
+- Slimme regeling bouwt niets op zolang de fasebewaking actief is.
+
 ## 0.6.1 — 30-11-2026
 
 - Slimme regeling: geen opgebouwde bijsturing meer tijdens een inhaalslag nadat de gewenste temperatuur (bijv. van de thermostaat) is gewijzigd; pas weer zodra het binnen op temperatuur is (maximaal 8 uur).

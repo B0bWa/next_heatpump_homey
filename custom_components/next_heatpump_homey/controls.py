@@ -33,6 +33,7 @@ REG_HEATING_CURVE = 0x0314
 REG_SILENT_COMP_FREQ = 0x0158
 REG_SILENT_FAN_FREQ = 0x0159
 RUNNING_MODE_ECO = 2
+REG_ON_OFF = 0x0305
 
 SETPOINT_RANGE = (20, 60)          # bereik van 0x0301
 CURVE_MIN_WRITE_INTERVAL = 600     # s tussen twee setpoint-wijzigingen
@@ -71,6 +72,15 @@ DEFAULTS = {
     "price_boost": 0.5,      # °C hoger in de goedkoopste uren
     "price_reduce": 0.5,     # °C lager in de duurste uren
     "price_fraction": 25,    # % goedkoopste/duurste uren
+    # fasebewaking
+    "pg_enabled": False,       # automatisch op fasestroom
+    "pg_manual": False,        # handmatig zuinig
+    "pg_allow_off": False,     # mag de pomp helemaal uit (niveau 2)
+    "pg_limit": 22.0,          # A — boven deze fasestroom ingrijpen
+    "pg_release": 18.0,        # A — onder deze stroom (5 min) weer vrijgeven
+    "pg_freq": 30,             # Hz — compressorgrens tijdens zuinig draaien
+    "pg_level": 0,             # 0 = vrij, 1 = zuinig, 2 = uit
+    "pg_saved": None,          # {"running_mode", "p88", "onoff"}
     # interne toestand (niet als entiteit)
     "night_active": False,
     "night_saved": None,           # {"running_mode": int, "p88": int}
@@ -127,6 +137,10 @@ class Controls:
         self._outdoor: deque = deque()
         self.curve_info: dict = {}
         self.adaptive = None  # fase 4, gezet in __init__.py
+        self.phase_entity: str | None = None
+        self.guard_info: dict = {"level": 0}
+        self._pg_over_since: float | None = None
+        self._pg_under_since: float | None = None
 
     # ── hulpfuncties ──
     def _entity_float(self, entity_id: str | None, attribute: str | None = None) -> float | None:
@@ -173,7 +187,9 @@ class Controls:
     # ── hoofdroutine ──
     async def async_run(self, data: dict) -> None:
         now = dt_util.now()
-        await self._run_night(data, now)
+        await self._run_guard(data, now)
+        if not self.settings.get("pg_level"):
+            await self._run_night(data, now)
         info = self.calculate_curve(data, now)
         self.curve_info = info
         if self.adaptive is not None:
@@ -291,6 +307,95 @@ class Controls:
         return bool(s.get("night_enabled")) and in_window(
             now, _parse_time(s.get("night_start")), _parse_time(s.get("night_end"))
         )
+
+    # ── fasebewaking ──
+    def _phase_current(self) -> float | None:
+        value = self._entity_float(self.phase_entity)
+        if value is None:
+            return None
+        state = self.hass.states.get(self.phase_entity)
+        if state is not None and state.attributes.get("unit_of_measurement") == "mA":
+            value /= 1000
+        return value
+
+    async def _run_guard(self, data: dict, now: datetime) -> None:
+        """Pomp tijdelijk zuiniger (of uit) als de fasestroom te hoog wordt.
+
+        Niveau 1: Eco-stand met een lage compressorgrens (P88).
+        Niveau 2: pomp uit — alleen als dat is toegestaan en niveau 1 na
+        2 minuten niet genoeg was. Vrijgeven als de stroom 5 minuten onder
+        de vrijgavegrens blijft. Handmatig zuinig = altijd minstens niveau 1.
+        """
+        s = self.settings
+        ts = now.timestamp()
+        level = int(s.get("pg_level") or 0)
+        current = self._phase_current()
+        limit, release = float(s.get("pg_limit")), float(s.get("pg_release"))
+
+        auto = 0
+        if s.get("pg_enabled") and current is not None:
+            if current > limit:
+                self._pg_under_since = None
+                self._pg_over_since = self._pg_over_since or ts
+                auto = max(level, 1)
+                if (level >= 1 and s.get("pg_allow_off") and ts - self._pg_over_since >= 120):
+                    auto = 2
+            elif current < release:
+                self._pg_over_since = None
+                self._pg_under_since = self._pg_under_since or ts
+                auto = 0 if ts - self._pg_under_since >= 300 else level
+            else:
+                self._pg_over_since = None
+                self._pg_under_since = None
+                auto = level
+        manual = 1 if s.get("pg_manual") else 0
+        target = max(auto, manual)
+        if not s.get("pg_enabled") and not manual:
+            target = 0
+
+        running = data.get("Running Mode")
+        p88 = data.get("Silent Mode - Compressor Max Frequency")
+        freq = int(s.get("pg_freq"))
+        if target >= 1:
+            if level == 0:
+                s.set("pg_saved", {
+                    "running_mode": {"Standard Mode": 0, "Boost": 1, "Eco": 2}.get(running, 0),
+                    "p88": p88,
+                    "onoff": data.get("ON/OFF"),
+                })
+                _LOGGER.warning("Fasebewaking: warmtepomp zuiniger (fasestroom %s A, grens %s A%s)",
+                                current, limit, ", handmatig" if manual else "")
+            if p88 is not None and p88 != freq and await self._write(REG_SILENT_COMP_FREQ, freq):
+                data["Silent Mode - Compressor Max Frequency"] = freq
+            if running != "Eco" and await self._write(REG_RUNNING_MODE, RUNNING_MODE_ECO):
+                data["Running Mode"] = "Eco"
+            if target == 2 and data.get("ON/OFF") and await self._write(REG_ON_OFF, 0):
+                data["ON/OFF"] = False
+                _LOGGER.warning("Fasebewaking: warmtepomp uitgezet (fasestroom %s A)", current)
+            if target == 1 and level == 2:
+                saved = s.get("pg_saved") or {}
+                if saved.get("onoff") and await self._write(REG_ON_OFF, 1):
+                    data["ON/OFF"] = True
+            s.set("pg_level", target)
+        elif level:
+            saved = s.get("pg_saved") or {}
+            if level == 2 and saved.get("onoff"):
+                await self._write(REG_ON_OFF, 1)
+            if saved.get("p88") is not None:
+                await self._write(REG_SILENT_COMP_FREQ, int(saved["p88"]))
+            if "running_mode" in saved:
+                await self._write(REG_RUNNING_MODE, int(saved["running_mode"]))
+            s.set("pg_level", 0)
+            s.set("pg_saved", None)
+            _LOGGER.warning("Fasebewaking: warmtepomp weer vrij (fasestroom %s A)", current)
+        self.guard_info = {
+            "level": int(s.get("pg_level") or 0),
+            "phase_current": current,
+            "limit": limit,
+            "release": release,
+            "manual": bool(manual),
+            "saved": s.get("pg_saved"),
+        }
 
     async def _run_night(self, data: dict, now: datetime) -> None:
         s = self.settings
