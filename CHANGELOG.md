@@ -2,6 +2,12 @@
 
 ## 0.6.1 — 30-11-2026
 
+- Slimme regeling: geen opgebouwde bijsturing meer tijdens een inhaalslag nadat de gewenste temperatuur (bijv. van de thermostaat) is gewijzigd; pas weer zodra het binnen op temperatuur is (maximaal 8 uur).
+- Slimme regeling: geen opgebouwde bijsturing zolang de warmtepomp uit staat.
+- De stand "Uit" wist de opgebouwde bijsturing, zodat je opnieuw kunt beginnen.
+
+## 0.6.1 — 30-11-2026
+
 - Slimme regeling: de bijsturing loopt niet meer op zolang de warmtepomp met de hand is uitgezet.
 - De stand "Uit" van de slimme regeling wist de opgebouwde bijsturing, zodat je daarna opnieuw begint.
 

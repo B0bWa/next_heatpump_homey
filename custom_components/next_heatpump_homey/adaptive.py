@@ -60,6 +60,12 @@ EFFICIENCY_BAND = 0.2         # °C: binnen deze marge naar beneden afronden
 COAST_STEP = 1.5              # °C per cyclus omlaag bij afremmen
 COAST_MAX_CYCLES = 24         # 2 uur, daarna weer gewoon regelen
 PREHEAT_MAX_H = 8.0
+# Na een wijziging van de gewenste temperatuur (bijv. thermostaat lager/hoger
+# gezet): geen I-deel opbouwen tijdens de inhaalslag, tot het binnen weer
+# binnen deze marge zit of de maximale duur voorbij is.
+TARGET_STEP = 0.4             # °C
+RECOVERY_BAND = 0.2           # °C
+RECOVERY_MAX_S = 8 * 3600
 PREHEAT_FALLBACK_H_PER_K = 1.0
 DEFAULT_MAX_HEAT_KW = 5.0
 
@@ -208,6 +214,8 @@ class Adaptive:
         self.integral = 0.0
         self.last_rec: int | None = None
         self.coast_cycles = 0
+        self._last_target: float | None = None
+        self._recovery_until: float | None = None
         self.heat_hist: list[float] = []        # uurgemiddelden warmte [kW], max 14 dagen
         self.price_entity: str | None = None
         self.solar_entity: str | None = None
@@ -537,6 +545,15 @@ class Adaptive:
         ki = kp / max(1.0, float(s.get("pi_ti")) * 3600 / CYCLE_S)
         current = data.get("Temp. Set Heating")
 
+        # Inhaalslag na een gewijzigde gewenste temperatuur
+        ts = now.timestamp()
+        if self._last_target is not None and abs(target_final - self._last_target) >= TARGET_STEP:
+            self._recovery_until = ts + RECOVERY_MAX_S
+        self._last_target = target_final
+        if self._recovery_until is not None and (abs(error) <= RECOVERY_BAND or ts >= self._recovery_until):
+            self._recovery_until = None
+        recovering = self._recovery_until is not None
+
         threshold = float(s.get("coast_threshold") or 0)
         coast = threshold > 0 and error < -threshold
         self.coast_cycles = self.coast_cycles + 1 if coast else 0
@@ -548,6 +565,8 @@ class Adaptive:
             pause = "meekijken" if mode == MODE_ADVICE else "uit"
         elif data.get("ON/OFF") is False:
             pause = "pomp staat uit"
+        elif recovering:
+            pause = "inhaalslag na gewijzigde temperatuur"
         elif coast:
             pause = "afremmen"
         elif data.get("Running Status: System Frosting"):

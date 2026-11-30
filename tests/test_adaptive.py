@@ -263,3 +263,27 @@ async def test_no_windup_when_pump_switched_off(hass):
     c.settings.set("adaptive_mode", "Uit")
     a.process(pump(), now + timedelta(hours=3), CURVE)
     assert a.integral == 0                            # 'Uit' wist het I-deel
+
+
+async def test_no_windup_after_thermostat_setpoint_change(hass):
+    c = FakeControls(hass)
+    c.room_entity = "climate.emos"
+    hass.states.async_set("climate.emos", "heat", {"temperature": 18.0, "hvac_action": "idle"})
+    a = Adaptive(hass, c, "t11")
+    c.settings.set("adaptive_mode", "Actief")
+    now = datetime(2026, 12, 1, 12, 0, tzinfo=TZ)
+    c.indoor = 18.0
+    a.process(pump(), now, CURVE)
+    # Thermostaat weer omhoog: 1,5 °C achterstand, pomp draait
+    hass.states.async_set("climate.emos", "heat", {"temperature": 19.5, "hvac_action": "heating"})
+    for k in range(1, 37):                            # 3 uur inhalen
+        c.indoor = 18.0 + k * 0.035
+        a._last_cycle = 0
+        info = a.process(pump(**{"Temp. Set Heating": a.last_rec}), now + timedelta(minutes=5 * k), CURVE)
+    assert a.integral == 0
+    assert info["integral_paused"] == "inhaalslag na gewijzigde temperatuur"
+    # Binnen de marge → weer gewoon regelen
+    c.indoor = 19.4
+    a._last_cycle = 0
+    info = a.process(pump(**{"Temp. Set Heating": a.last_rec}), now + timedelta(hours=3, minutes=5), CURVE)
+    assert info["integral_paused"] is None
