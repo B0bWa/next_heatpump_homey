@@ -247,6 +247,10 @@ Updates: dezelfde truc, of kopieer de map `custom_components/next_heatpump_homey
 
 ## Dashboard
 
+[![Voorbeelddashboard](dashboard/screenshots/1-overzicht.png)](dashboard/README.md)
+
+Meer schermafbeeldingen per tabblad: [dashboard/README.md](dashboard/README.md).
+
 `dashboard/next_homey_dashboard.yaml` is een kant-en-klaar dashboard met vijf tabbladen: **Overzicht**
 (alleen uitlezen), **Bediening** (alles instelbaar: basis, stooklijn, nachtstand, Silent-grenzen),
 **Slimme regeling**, **Energie & COP** en **Diagnose**. Alleen standaardkaarten, geen extra HACS-kaarten nodig.
