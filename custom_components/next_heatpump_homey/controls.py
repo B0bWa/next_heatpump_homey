@@ -354,6 +354,12 @@ class Controls:
             target = 0
 
         running = data.get("Running Mode")
+        # Via Tuya zijn P88/P89 niet schrijfbaar: dan alleen de Eco-stand
+        can_write = getattr(self.coordinator, "can_write", lambda _a: True)
+        if not can_write(REG_SILENT_COMP_FREQ):
+            freq = None
+        if not can_write(REG_SILENT_FAN_FREQ):
+            fan = 0
         p88 = data.get("Silent Mode - Compressor Max Frequency")
         freq = int(s.get("pg_freq"))
         if target >= 1:
@@ -403,6 +409,12 @@ class Controls:
         freq = int(s.get("night_max_freq"))
         fan = int(s.get("night_max_fan") or 0)
         running = data.get("Running Mode")
+        # Via Tuya zijn P88/P89 niet schrijfbaar: dan alleen de Eco-stand
+        can_write = getattr(self.coordinator, "can_write", lambda _a: True)
+        if not can_write(REG_SILENT_COMP_FREQ):
+            freq = None
+        if not can_write(REG_SILENT_FAN_FREQ):
+            fan = 0
         p88 = data.get("Silent Mode - Compressor Max Frequency")
         p89 = data.get("Silent Mode - Fan Max Frequency")
         if should:
@@ -413,10 +425,10 @@ class Controls:
                     "p89": p89 if p89 is not None else 40,
                 })
                 s.set("night_active", True)
-                _LOGGER.info("Nachtstand aan (max %s Hz)", freq)
+                _LOGGER.info("Nachtstand aan (max %s Hz)", freq if freq is not None else "-")
             # (opnieuw) toepassen — ook na herverbinden of als iemand het
             # op het display heeft veranderd
-            if p88 != freq and await self._write(REG_SILENT_COMP_FREQ, freq):
+            if freq is not None and p88 != freq and await self._write(REG_SILENT_COMP_FREQ, freq):
                 data["Silent Mode - Compressor Max Frequency"] = freq
             if fan and p89 != fan and await self._write(REG_SILENT_FAN_FREQ, fan):
                 data["Silent Mode - Fan Max Frequency"] = fan
@@ -425,9 +437,10 @@ class Controls:
         elif s.get("night_active"):
             saved = s.get("night_saved") or {}
             ok = True
-            if "p88" in saved:
+            if "p88" in saved and can_write(REG_SILENT_COMP_FREQ):
                 ok &= await self._write(REG_SILENT_COMP_FREQ, int(saved["p88"]))
-            if "p89" in saved and saved["p89"] != data.get("Silent Mode - Fan Max Frequency"):
+            if ("p89" in saved and can_write(REG_SILENT_FAN_FREQ)
+                    and saved["p89"] != data.get("Silent Mode - Fan Max Frequency")):
                 ok &= await self._write(REG_SILENT_FAN_FREQ, int(saved["p89"]))
             if "running_mode" in saved:
                 ok &= await self._write(REG_RUNNING_MODE, int(saved["running_mode"]))

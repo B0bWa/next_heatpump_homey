@@ -3,6 +3,7 @@
 ## 0.7.1 — 06-12-2026
 
 - Tuya: spanning werd 100× te laag getoond (2,34 V in plaats van 234 V). Gecontroleerd op een echte Next R290.
+- Tuya: nachtstand zet alleen de Eco-stand (compressor- en ventilatorgrens zijn via Tuya niet schrijfbaar) en gaat 's ochtends weer netjes uit.
 - Tuya: tapwatertemperatuur −50 °C (geen voeler aangesloten) wordt nu als 'onbekend' getoond.
 
 ## 0.7.0 — 30-11-2026
