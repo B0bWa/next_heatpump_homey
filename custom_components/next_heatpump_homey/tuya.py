@@ -66,6 +66,15 @@ def _num(scale: float = 1.0):
     return conv
 
 
+def _sensor_temp(v):
+    """Temperatuur van een voeler die kan ontbreken: -50 °C of lager = niet aangesloten."""
+    try:
+        t = float(v)
+    except (TypeError, ValueError):
+        return None
+    return None if t <= -50 else t
+
+
 def _version(v):
     try:
         v = int(v)
@@ -110,21 +119,21 @@ READ_MAP: dict[int, tuple[str, object]] = {
     35: ("High Pressure Saturation Temp.", _num()),
     36: ("Low Pressure Saturation Temp.", _num()),
     37: ("Inner Coil Temp. T3", _num()),
-    38: ("DHW Tank Temp.", _num()),
+    38: ("DHW Tank Temp.", _sensor_temp),         # -50 = geen tapwatervoeler
     39: ("Water Flow", _num()),
     40: ("Fan Running Speed", _num()),
     41: ("Suction Temp. T4", _num()),
     101: ("Temp.Set Hot Water", _num()),
     102: ("Unit Input Current", _num(1000)),
-    103: ("Unit Input Voltage", _num(1000)),
+    103: ("Unit Input Voltage", _num(10)),         # 2340 → 234,0 V (gemeten op een Next R290)
     104: ("Unit Input Power", _num(10000)),        # W/10 → kW
     105: ("Unit Power Consumption", _num(100)),
     107: ("Economizer Inlet Temp. T8", _num()),
     108: ("Economizer Outlet Temp. T9", _num()),
     109: ("B Phase Input Current", _num(1000)),
     110: ("C Phase Input Current", _num(1000)),
-    111: ("B Phase Input Voltage", _num(1000)),
-    112: ("C Phase Input Voltage", _num(1000)),
+    111: ("B Phase Input Voltage", _num(10)),
+    112: ("C Phase Input Voltage", _num(10)),
 }
 
 # Afgeleide sleutels die de Tuya-uitlezing ook vult
