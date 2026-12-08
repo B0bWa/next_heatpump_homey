@@ -185,6 +185,8 @@ views:
             name: Binnen (°C per °C te koud)
           - entity: number.next_homey_heating_curve_room_target
             name: Gewenste binnentemperatuur
+          - entity: number.next_homey_heating_curve_forecast_lead
+            name: Vooruitkijken (uren, 0 = uit)
 
       - type: entities
         title: Nachtstand
@@ -356,6 +358,44 @@ views:
             name: Minder in dure uren
           - entity: number.next_homey_price_cheap_expensive_share
             name: Aandeel goedkoop/duur
+
+      - type: markdown
+        title: Inzichten
+        content: >-
+          {% set ins = state_attr('sensor.next_homey_building_insights', 'insights') or [] %}
+          {% for i in ins %}**{{ i.title }}** — {{ i.text }}{% if i.advice %}<br>➜ {{ i.advice }}{% endif %}
+
+          {% endfor %}
+          **Weer:** {{ states('sensor.next_homey_weather_advice') }}
+
+      - type: entities
+        title: Weer en leren
+        show_header_toggle: false
+        entities:
+          - entity: sensor.next_homey_weather_forecast_minimum_24h
+            name: Koudste uur komende 24 uur
+          - type: attribute
+            entity: sensor.next_homey_weather_advice
+            attribute: trend
+            name: Trend komende 6 uur
+          - entity: sensor.next_homey_defrost_forecast_24h
+            name: Verwachte ontdooiingen (24 uur)
+          - type: attribute
+            entity: sensor.next_homey_defrost_forecast_24h
+            attribute: penalty_now_pct
+            name: Warmteverlies ontdooien nu
+            suffix: "%"
+          - entity: sensor.next_homey_emitter_delay
+            name: Radiatorvertraging (geleerd)
+          - entity: sensor.next_homey_cop_best_supply_temperature
+            name: Zuinigste comfortabele aanvoer
+          - type: attribute
+            entity: sensor.next_homey_cop_best_supply_temperature
+            attribute: gain_per_degree_pct
+            name: Winst per graad lagere aanvoer
+            suffix: "%"
+          - entity: switch.next_homey_adaptive_cop_optimization
+            name: Aanvoer optimaliseren op COP
 
   # ─────────────────────────────────────────────────────────────
   # ENERGIE & COP

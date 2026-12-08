@@ -21,8 +21,8 @@ C = warmtecapaciteit [kWh/K], UA = warmteverlies [kW/K], g = zonnewinst-
 factor, P_intern = interne warmte [kW]. Per uur wordt één meetpunt gemaakt
 (helling van de binnentemperatuur, gemiddelden van de rest) en met RLS
 (vergeetfactor 0,999) bijgewerkt. Warmte van de pomp gaat eerst door een
-eerste-orde filter (radiatoren: 30 min), omdat die later in de kamer
-aankomt. Leren pauzeert als de CV-ketel kan bijspringen (relaisuitgang
+eerste-orde filter (start: 30 min voor radiatoren; fase 6 leert de echte
+vertraging), omdat die later in de kamer aankomt. Leren pauzeert als de CV-ketel kan bijspringen (relaisuitgang
 van de pomp, of — als die niet leesbaar is — buiten kouder dan P22), bij
 ontdooien, in tapwater-/koelmodus en bij gaten in de data.
 """
@@ -67,6 +67,7 @@ TARGET_STEP = 0.4             # °C
 RECOVERY_BAND = 0.2           # °C
 RECOVERY_MAX_S = 8 * 3600
 PREHEAT_FALLBACK_H_PER_K = 1.0
+COP_OPT_MAX_ERROR = 0.2       # °C: alleen optimaliseren als het binnen (bijna) warm genoeg is
 DEFAULT_MAX_HEAT_KW = 5.0
 
 HEATING_MODES = {"Heating", "Hot Water + Heating"}
@@ -221,6 +222,7 @@ class Adaptive:
         self.solar_entity: str | None = None
         self._window: dict | None = None
         self._p_filt: float | None = None
+        self._p_cand: dict[int, float] = {}   # fase 6: filter per kandidaat-vertraging (min)
         self._last_ts: float | None = None
         self._last_cycle = 0.0
         self.info: dict = {"status": "nog geen data"}
@@ -356,12 +358,22 @@ class Adaptive:
     # ── leren ──
     def _learn(self, ts, data, indoor, outdoor, heat, boiler) -> None:
         gap = self._last_ts is not None and ts - self._last_ts > MAX_GAP_S
+        learning = getattr(self.controls, "learning", None)
+        tau_s = learning.delay_s if learning is not None else EMITTER_TAU_S
         if heat is not None:
+            dt = ts - (self._last_ts or ts)
             if self._p_filt is None or gap:
                 self._p_filt = heat
             else:
-                dt = ts - (self._last_ts or ts)
-                self._p_filt += (heat - self._p_filt) * min(1.0, dt / EMITTER_TAU_S)
+                self._p_filt += (heat - self._p_filt) * (min(1.0, dt / tau_s) if tau_s > 0 else 1.0)
+            if learning is not None:
+                from .learning import DELAY_CANDIDATES_MIN  # noqa: PLC0415
+                for cand in DELAY_CANDIDATES_MIN:
+                    prev = self._p_cand.get(cand)
+                    if prev is None or gap or cand == 0:
+                        self._p_cand[cand] = heat
+                    else:
+                        self._p_cand[cand] = prev + (heat - prev) * min(1.0, dt / (cand * 60))
         self._last_ts = ts
 
         valid = (
@@ -384,7 +396,8 @@ class Adaptive:
                            f"modus {data.get('Mode')}" if data.get("Mode") not in LEARNING_MODES else
                            "ontbrekende data")
             return
-        w["pts"].append((ts, float(indoor), float(outdoor), self._p_filt, self._solar_kw(), heat or 0.0))
+        w["pts"].append((ts, float(indoor), float(outdoor), self._p_filt, self._solar_kw(), heat or 0.0,
+                         dict(self._p_cand)))
 
     def _finish_window(self, w: dict) -> None:
         pts = w["pts"]
@@ -406,6 +419,11 @@ class Adaptive:
             1.0,
         ]
         self.model.update(x, y)
+        learning = getattr(self.controls, "learning", None)
+        cands = [p[6] for p in pts if len(p) > 6 and p[6]]
+        if learning is not None and len(cands) == n:
+            filtered = {c: sum(d.get(c, 0.0) for d in cands) / n for c in cands[0]}
+            learning.add_delay_row(filtered, x[1], x[2], y)
         self.heat_hist = (self.heat_hist + [sum(p[5] for p in pts) / n])[-336:]
         self.model_info["last_skip"] = None
         self._update_model_info()
@@ -601,6 +619,13 @@ class Adaptive:
         raw = _clamp(raw, lo, hi)
         rec = math.floor(raw) if abs(error) <= EFFICIENCY_BAND else math.floor(raw + 0.5)
         rec = int(_clamp(rec, lo, hi))
+        cop_note = None
+        learning = getattr(self.controls, "learning", None)
+        if (learning is not None and s.get("cop_optimize") and not preheat
+                and error <= COP_OPT_MAX_ERROR and not data.get("Running Status: System Frosting")):
+            # Fase 6: lagere aanvoer als die hier eerder ook comfortabel was
+            capped, cop_note = learning.cop_cap(outdoor, rec)
+            rec = int(_clamp(capped, lo, hi))
         self.last_rec = rec
         self._save()
 
@@ -618,4 +643,4 @@ class Adaptive:
             status += ", voorverwarmen"
         return {**info, "status": status, "recommendation": rec, "basis": round(float(basis), 1),
                 "error": round(error, 2), "p_term": round(p_term, 2), "i_term": round(self.integral, 2),
-                "integral_paused": pause}
+                "integral_paused": pause, "cop_optimization": cop_note}

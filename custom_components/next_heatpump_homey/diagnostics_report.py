@@ -398,6 +398,21 @@ class Diagnostics:
                 lines += [f"Nog aan het leren: {mi.get('samples', 0)} van {mi.get('samples_needed', 48)} bruikbare uren"
                           + (f" (laatst overgeslagen: {mi['last_skip']})" if mi.get("last_skip") else "") + ".", ""]
 
+        learning = getattr(self.coordinator.controls, "learning", None)
+        if learning is not None:
+            ins = [i for i in learning.insights if i.get("category") != "gebouwmodel"]
+            extra = []
+            if learning.delay_fit.get("status") == "geleerd":
+                extra.append(f"- Radiatorvertraging: {learning.delay_min} minuten (geleerd).")
+            gain = learning.cop_info.get("gain_per_degree_pct")
+            if gain is not None:
+                extra.append(f"- Elke graad lagere aanvoer: ±{_fmt(gain)} % zuiniger.")
+            if ins or extra:
+                lines += ["### Inzichten", ""]
+                lines += [f"- **{i['title']}**: {i['text']}" + (f" {i['advice']}" if i.get("advice") else "")
+                          for i in ins]
+                lines += extra + [""]
+
         period_faults = [n for n, first in self.faults_seen.items()
                          if dt_util.parse_datetime(first) and dt_util.parse_datetime(first) >= start]
         lines += ["### Storingen en gezondheid", ""]

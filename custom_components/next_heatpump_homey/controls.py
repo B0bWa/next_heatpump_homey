@@ -72,6 +72,9 @@ DEFAULTS = {
     "price_boost": 0.5,      # °C hoger in de goedkoopste uren
     "price_reduce": 0.5,     # °C lager in de duurste uren
     "price_fraction": 25,    # % goedkoopste/duurste uren
+    # fase 6: weersverwachting en lerende COP
+    "forecast_lead_h": 0,    # uren vooruitkijken in de stooklijn (0 = uit)
+    "cop_optimize": False,   # adaptieve regeling: aanvoer niet hoger dan de geleerde zuinigste
     # fasebewaking
     "pg_enabled": False,       # automatisch op fasestroom
     "pg_manual": False,        # handmatig zuinig
@@ -137,6 +140,7 @@ class Controls:
         self._outdoor: deque = deque()
         self.curve_info: dict = {}
         self.adaptive = None  # fase 4, gezet in __init__.py
+        self.learning = None  # fase 6, gezet in __init__.py
         self.phase_entity: str | None = None
         self.guard_info: dict = {"level": 0}
         self._pg_over_since: float | None = None
@@ -166,7 +170,10 @@ class Controls:
 
     def _wind_kmh(self) -> float | None:
         if not self.weather_entity:
-            return None
+            # Geen weer-entiteit: de wind uit de weersverwachting (fase 6)
+            row = self.learning.forecast_now() if self.learning is not None else None
+            wind = row.get("wind") if row else None
+            return float(wind) if isinstance(wind, (int, float)) else None
         state = self.hass.states.get(self.weather_entity)
         if state is None:
             return None
@@ -187,6 +194,13 @@ class Controls:
     # ── hoofdroutine ──
     async def async_run(self, data: dict) -> None:
         now = dt_util.now()
+        if self.learning is not None:
+            try:
+                target = (self.adaptive.info.get("target_indoor") if self.adaptive is not None else None)
+                self.learning.process(data, now, self._room_temperature(),
+                                      target if target is not None else float(self.settings.get("room_target")))
+            except Exception:  # leren mag de regeling nooit breken
+                _LOGGER.exception("Fout in weersverwachting/leren")
         await self._run_guard(data, now)
         if not self.settings.get("pg_level"):
             await self._run_night(data, now)
@@ -221,7 +235,13 @@ class Controls:
         wind_corr = 0.0
         if wind is not None and s.get("wind_factor"):
             wind_corr = min(WIND_CORRECTION_LIMIT, wind / 10 * float(s.get("wind_factor")))
-        effective = outdoor - wind_corr
+        # Vooruitkijken: deels rekenen met de verwachte buitentemperatuur
+        lead = int(s.get("forecast_lead_h") or 0)
+        forecast = self.learning.forecast_outdoor(lead) if (lead and self.learning is not None) else None
+        forecast_corr = 0.0
+        if forecast is not None:
+            forecast_corr = max(-5.0, min(5.0, (forecast - outdoor) * 0.5))
+        effective = outdoor + forecast_corr - wind_corr
 
         lo_t, hi_t = -10.0, 15.0
         lo_s, hi_s = float(s.get("curve_supply_at_minus10")), float(s.get("curve_supply_at_15"))
@@ -243,6 +263,8 @@ class Controls:
             "wind_kmh": round(wind, 1) if wind is not None else None,
             "wind_correction": round(wind_corr, 1),
             "outdoor_effective": round(effective, 1),
+            "forecast_outdoor": round(forecast, 1) if forecast is not None else None,
+            "forecast_correction": round(forecast_corr, 1),
             "curve_value": round(base, 1),
             "room_temperature": room,
             "room_correction": round(room_corr, 1),

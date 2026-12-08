@@ -302,6 +302,62 @@ class PumpConnectedSensor(_ControlBase, BinarySensorEntity):
         return {"last_error": str(err) if err and not self.coordinator.last_update_success else None}
 
 
+# ── Fase 6: weersverwachting, lerende COP, radiatorvertraging, ontdooien, inzichten ──
+class LearningSensor(_ControlBase, SensorEntity):
+    """Uitkomsten van learning.py als sensor; de details staan in de attributen."""
+    _unrecorded_attributes = frozenset({"hours", "buckets", "insights", "fit_quality"})
+
+    def __init__(self, coordinator, key, name, icon, unit=None, device_class=None, state_class=None):
+        super().__init__(coordinator, key, name, icon)
+        self._attr_native_unit_of_measurement = unit
+        self._attr_device_class = device_class
+        self._attr_state_class = state_class
+
+    @property
+    def _l(self):
+        return self.coordinator.controls.learning
+
+    @property
+    def available(self) -> bool:
+        return self._l is not None
+
+    @property
+    def native_value(self):
+        l = self._l
+        if self._key == "forecast":
+            return l.forecast_info.get("min_24h")
+        if self._key == "weather_advice":
+            return (l.advice.get("status") or "")[:250] or None
+        if self._key == "cop_advice":
+            return l.cop_info.get("best_supply")
+        if self._key == "emitter_delay":
+            return l.delay_min
+        if self._key == "insights":
+            return len([i for i in l.insights if i.get("advice")])
+        if self._key == "defrost_forecast":
+            return l.defrost_info.get("expected_24h")
+        return None
+
+    @property
+    def extra_state_attributes(self):
+        l = self._l
+        if self._key == "forecast":
+            return l.forecast_info
+        if self._key == "weather_advice":
+            return l.advice
+        if self._key == "cop_advice":
+            return l.cop_info
+        if self._key == "emitter_delay":
+            return {"learned": l.delay_fit.get("status") == "geleerd", **l.delay_fit}
+        if self._key == "insights":
+            top = [i for i in l.insights if i.get("advice")]
+            return {"summary": top[0]["advice"] if top else (l.insights[0]["text"] if l.insights else None),
+                    "insights": l.insights}
+        if self._key == "defrost_forecast":
+            return l.defrost_info
+        return None
+
+
 def control_switches(coordinator):
     return [
         ControlSwitch(coordinator, "curve_enabled", "Heating Curve Control", "mdi:chart-bell-curve"),
@@ -312,6 +368,7 @@ def control_switches(coordinator):
         ControlSwitch(coordinator, "pg_enabled", "Phase Guard", "mdi:current-ac"),
         ControlSwitch(coordinator, "pg_manual", "Phase Guard Manual Economy", "mdi:hand-back-left"),
         ControlSwitch(coordinator, "pg_allow_off", "Phase Guard Allow Switch Off", "mdi:power-plug-off"),
+        ControlSwitch(coordinator, "cop_optimize", "Adaptive COP Optimization", "mdi:leaf"),
     ]
 
 
@@ -353,6 +410,8 @@ def control_numbers(coordinator):
         ControlNumber(coordinator, "pg_freq", "Phase Guard Compressor Limit", "mdi:sine-wave", "Hz", 20, 60, 1),
         ControlNumber(coordinator, "night_max_fan", "Night Mode Max Fan Frequency",
                       "mdi:fan-chevron-down", "Hz", 0, 60, 1),
+        ControlNumber(coordinator, "forecast_lead_h", "Heating Curve Forecast Lead", "mdi:weather-partly-cloudy",
+                      "h", 0, 12, 1),
     ]
 
 
@@ -382,6 +441,16 @@ def control_sensors(coordinator):
         DiagCounterSensor(coordinator, "Connection Quality", "Connection Quality", "mdi:lan-check",
                           "%", SensorStateClass.MEASUREMENT, diagnostic=True),
         LastReportSensor(coordinator, "last_report", "Last Report", "mdi:file-chart-outline"),
+        LearningSensor(coordinator, "forecast", "Weather Forecast Minimum 24h", "mdi:weather-partly-snowy",
+                       "°C", SensorDeviceClass.TEMPERATURE, SensorStateClass.MEASUREMENT),
+        LearningSensor(coordinator, "weather_advice", "Weather Advice", "mdi:weather-cloudy-clock"),
+        LearningSensor(coordinator, "cop_advice", "COP Best Supply Temperature", "mdi:leaf",
+                       "°C", SensorDeviceClass.TEMPERATURE, SensorStateClass.MEASUREMENT),
+        LearningSensor(coordinator, "emitter_delay", "Emitter Delay", "mdi:radiator", "min",
+                       None, SensorStateClass.MEASUREMENT),
+        LearningSensor(coordinator, "insights", "Building Insights", "mdi:lightbulb-on-outline"),
+        LearningSensor(coordinator, "defrost_forecast", "Defrost Forecast 24h", "mdi:snowflake-melt",
+                       None, None, SensorStateClass.MEASUREMENT),
     ]
 
 

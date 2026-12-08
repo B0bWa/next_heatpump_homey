@@ -105,6 +105,10 @@
     "reset_energy": {
       "name": "Reset energy counters",
       "description": "Resets heat, electricity, defrost counters, rolling COP, SPF and SCOP to zero."
+    },
+    "reset_learning": {
+      "name": "Reset learned data",
+      "description": "Clears the learned COP, emitter delay and defrost data; they start learning again."
     }
   }
 }

@@ -26,6 +26,7 @@ from .const import (
     CONF_PHASE_CURRENT,
 )
 from .adaptive import Adaptive
+from .learning import Learning
 from .diagnostics_report import Diagnostics
 from homeassistant.helpers.event import async_track_time_change
 from .controls import Controls, Settings, compare_scans, latest_scans, save_scan, scan_registers
@@ -91,6 +92,9 @@ async def _async_finish_setup(hass: HomeAssistant, entry: ConfigEntry, coordinat
     adaptive.price_entity = entry.options.get(CONF_PRICE)
     adaptive.solar_entity = entry.options.get(CONF_SOLAR)
     coordinator.controls.adaptive = adaptive
+    learning = Learning(hass, coordinator.controls, entry.entry_id)
+    await learning.async_load()
+    coordinator.controls.learning = learning
     diagnostics = Diagnostics(hass, coordinator, entry.entry_id)
     await diagnostics.async_load()
     coordinator.diagnostics = diagnostics
@@ -166,6 +170,13 @@ def _register_services(hass: HomeAssistant) -> None:
 
     hass.services.async_register(DOMAIN, "reset_building_model", _reset_model)
 
+    async def _reset_learning(call: ServiceCall):
+        for coordinator in _coordinators(hass):
+            if coordinator.controls.learning is not None:
+                coordinator.controls.learning.reset()
+
+    hass.services.async_register(DOMAIN, "reset_learning", _reset_learning)
+
     async def _reset_energy(call: ServiceCall):
         for coordinator in _coordinators(hass):
             coordinator.energy.reset()
@@ -216,6 +227,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         await coordinator.energy.async_save()
         if coordinator.controls and coordinator.controls.adaptive:
             await coordinator.controls.adaptive.async_save()
+        if coordinator.controls and coordinator.controls.learning:
+            await coordinator.controls.learning.async_save()
         if coordinator.diagnostics:
             await coordinator.diagnostics.async_save()
     return unloaded

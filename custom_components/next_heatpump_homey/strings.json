@@ -105,6 +105,10 @@
     "reset_energy": {
       "name": "Energietellers wissen",
       "description": "Zet warmte, stroom, ontdooi-tellers, rollende COP, SPF en SCOP terug naar nul."
+    },
+    "reset_learning": {
+      "name": "Geleerde gegevens wissen",
+      "description": "Wist de lerende COP, de radiatorvertraging en de ontdooigegevens; die leren daarna opnieuw."
     }
   }
 }

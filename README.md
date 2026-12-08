@@ -286,6 +286,24 @@ Plakken via *Dashboard → ⋮ → Bewerken → ⋮ → Ruwe configuratie-editor
 | Opwekvermogen zonnepanelen | geen |
 | Prijssensor | geen |
 
+## Fase 6 — weersverwachting en lerende functies
+
+Overgenomen uit de nieuwere Homey-app van HHI (eigen Python-code, dezelfde ideeën). Alles leert vanzelf mee
+en verandert niets aan de pomp, behalve de twee instellingen die standaard **uit** staan.
+
+| Entiteit | Wat |
+|---|---|
+| *Weather Forecast Minimum 24h* | Weersverwachting van Open-Meteo (gratis, geen sleutel; locatie van HA). Koudste uur komende 24 uur; alle uren in de attributen |
+| *Weather Advice* | Nu verwarmen of over een paar uur (zuiniger door warmer weer, met ontdooien meegerekend), rekening houdend met hoe lang het huis warmte vasthoudt |
+| *Heating Curve Forecast Lead* | **Vooruitkijken** in de stooklijn: 0 = uit; bijv. 3 = de stooklijn rekent voor de helft met de verwachte temperatuur van de komende 3 uur. Zonder weer-entiteit komt de wind voor de windcorrectie ook uit de verwachting |
+| *COP Best Supply Temperature* | **Lerende COP**: per buitentemperatuur de laagste aanvoer waarbij het binnen comfortabel bleef, en hoeveel procent elke graad lagere aanvoer scheelt |
+| *Adaptive COP Optimization* | Slimme regeling (Actief) verlaagt de aanvoer tot die geleerde waarde (hooguit 2 °C), alleen als het binnen warm genoeg is |
+| *Emitter Delay* | **Radiatorvertraging** — begint op 30 min en wordt na ±3 dagen geleerd uit het gebouwmodel |
+| *Defrost Forecast 24h* | **Ontdooien leren** — verwachte ontdooiingen komende 24 uur en het warmteverlies nu, per buitentemperatuur en luchtvochtigheid geleerd |
+| *Building Insights* | **Gebouwinzichten** — adviezen over isolatie, opwarmtijd, nachtverlaging, zon en aanvoer (zodra het gebouwmodel klaar is) |
+
+De inzichten staan ook in het weekrapport. Service `next_heatpump_homey.reset_learning` wist het geleerde.
+
 ## Roadmap
 
 1. ✅ Registerbasis (deze versie)
@@ -293,6 +311,7 @@ Plakken via *Dashboard → ⋮ → Bewerken → ⋮ → Ruwe configuratie-editor
 3. ✅ Stooklijn (in HA, met wind- en binnencorrectie), nachtstand, verbindingsstatus, registerscan
 4. ✅ Slimme regeling — gebouwmodel, PI-regelaar, voorverwarmen, afremmen, energieprijs (standaard uit)
 5. ✅ Rapportage & diagnose — gezondheidscheck, compressorstarts, weekrapport
+6. ✅ Weersverwachting, lerende COP, radiatorvertraging, ontdooien leren, gebouwinzichten
 
 ## Ontwikkelen
 

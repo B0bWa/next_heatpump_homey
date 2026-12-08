@@ -1,5 +1,17 @@
 # Wijzigingen
 
+## 0.8.0 — 08-12-2026
+
+Fase 6, overgenomen uit de nieuwere Homey-app van HHI (eigen code):
+
+- **Weersverwachting** van Open-Meteo (gratis, geen sleutel), 48 uur vooruit. Nieuwe sensoren *Weather Forecast Minimum 24h* en *Weather Advice*.
+- **Vooruitkijken** in de stooklijn (*Heating Curve Forecast Lead*, standaard uit). Zonder weer-entiteit komt de wind uit de verwachting.
+- **Lerende COP** per buitentemperatuur en aanvoer; *COP Best Supply Temperature* en optioneel *Adaptive COP Optimization* (standaard uit).
+- **Radiatorvertraging leren** in plaats van vast 30 minuten (*Emitter Delay*).
+- **Ontdooien leren** per buitentemperatuur en luchtvochtigheid (*Defrost Forecast 24h*).
+- **Gebouwinzichten** met adviezen (*Building Insights*), ook in het weekrapport.
+- Service `reset_learning`. Dashboard: kaarten *Inzichten* en *Weer en leren* op Slimme regeling.
+
 ## 0.7.1 — 06-12-2026
 
 - Tuya: spanning werd 100× te laag getoond (2,34 V in plaats van 234 V). Gecontroleerd op een echte Next R290.

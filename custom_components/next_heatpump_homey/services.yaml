@@ -13,6 +13,7 @@ compare_scans:
       selector:
         text:
 reset_building_model:
+reset_learning:
 generate_report:
   fields:
     days:
