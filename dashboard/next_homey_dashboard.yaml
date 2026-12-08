@@ -44,20 +44,28 @@ views:
         entities:
           - entity: binary_sensor.next_homey_pump_connected
             name: Verbonden
+            icon: mdi:lan-connect
           - entity: switch.next_homey_heatpump_on_off
             name: Aan/uit
+            icon: mdi:power
           - entity: select.next_homey_mode
             name: Modus
+            icon: mdi:hvac
           - entity: select.next_homey_running_mode
             name: Bedrijf
+            icon: mdi:speedometer
           - entity: binary_sensor.next_homey_running_status_unit_operation
             name: Draait
+            icon: mdi:heat-pump
           - entity: binary_sensor.next_homey_running_status_system_frosting
             name: Ontdooien
+            icon: mdi:snowflake-melt
           - entity: binary_sensor.next_homey_night_mode_active
             name: Nachtstand
+            icon: mdi:weather-night
           - entity: sensor.next_homey_active_faults
             name: Storingen
+            icon: mdi:alert-circle-outline
 
       - type: glance
         title: Kerncijfers
@@ -65,12 +73,16 @@ views:
         entities:
           - entity: sensor.next_homey_cop
             name: COP nu
+            icon: mdi:gauge
           - entity: sensor.next_homey_thermal_power
             name: Warmte
+            icon: mdi:fire
           - entity: sensor.next_homey_electrical_power_used
             name: Stroom
+            icon: mdi:flash
           - entity: sensor.next_homey_compressor_running_frequency
             name: Compressor
+            icon: mdi:sine-wave
 
       - type: entities
         title: Temperaturen
@@ -78,18 +90,25 @@ views:
         entities:
           - entity: sensor.next_homey_ambient_temp_t1
             name: Buiten (T1)
+            icon: mdi:thermometer
           - entity: sensor.next_homey_water_outlet_temp_t7
             name: Aanvoer (T7)
+            icon: mdi:thermometer-water
           - entity: sensor.next_homey_water_inlet_temp_t6
             name: Retour (T6)
+            icon: mdi:thermometer-water
           - entity: number.next_homey_temp_set_heating
             name: Setpoint verwarming
+            icon: mdi:radiator
           - entity: sensor.next_homey_heating_curve_setpoint
             name: Stooklijn zou kiezen
+            icon: mdi:chart-bell-curve
           - entity: sensor.next_homey_water_flow
             name: Debiet
+            icon: mdi:water-pump
           - entity: climate.emos_thermostaat_emos
             name: Binnen (EMOS)
+            icon: mdi:thermostat
 
       - type: history-graph
         title: Vermogen laatste 24 uur
@@ -119,12 +138,16 @@ views:
         entities:
           - entity: sensor.next_homey_cop_today
             name: Vandaag
+            icon: mdi:gauge
           - entity: sensor.next_homey_cop_24h
             name: 24 uur
+            icon: mdi:gauge
           - entity: sensor.next_homey_cop_7d
             name: 7 dagen
+            icon: mdi:gauge
           - entity: sensor.next_homey_spf_season
             name: Seizoen
+            icon: mdi:chart-line
 
   # ─────────────────────────────────────────────────────────────
   # BEDIENING — alles wat je kunt instellen
@@ -143,16 +166,22 @@ views:
         entities:
           - entity: switch.next_homey_heatpump_on_off
             name: Warmtepomp aan/uit
+            icon: mdi:power
           - entity: select.next_homey_mode
             name: Modus
+            icon: mdi:hvac
           - entity: select.next_homey_running_mode
             name: Bedrijf (Standaard / Boost / Eco)
+            icon: mdi:speedometer
           - entity: number.next_homey_temp_set_heating
             name: Setpoint verwarming
+            icon: mdi:radiator
           - entity: number.next_homey_temp_set_hot_water
             name: Setpoint tapwater
+            icon: mdi:water-boiler
           - entity: select.next_homey_heating_setting_curve
             name: Stooklijn van de pomp
+            icon: mdi:chart-bell-curve
 
       - type: entities
         title: Stooklijn (Home Assistant)
@@ -160,33 +189,44 @@ views:
         entities:
           - entity: switch.next_homey_heating_curve_control
             name: Stooklijn door HA
+            icon: mdi:chart-bell-curve
           - entity: sensor.next_homey_heating_curve_setpoint
             name: Berekend setpoint
             secondary_info: last-changed
+            icon: mdi:chart-bell-curve
           - type: attribute
             entity: sensor.next_homey_heating_curve_setpoint
             attribute: status
             name: Toestand
+            icon: mdi:information-outline
           - type: section
             label: Lijn
           - entity: number.next_homey_heating_curve_supply_at_10degc
             name: Aanvoer bij −10 °C
+            icon: mdi:thermometer-chevron-up
           - entity: number.next_homey_heating_curve_supply_at_15degc
             name: Aanvoer bij 15 °C
+            icon: mdi:thermometer-chevron-down
           - entity: number.next_homey_heating_curve_minimum
             name: Minimum
+            icon: mdi:arrow-collapse-down
           - entity: number.next_homey_heating_curve_maximum
             name: Maximum
+            icon: mdi:arrow-collapse-up
           - type: section
             label: Correcties (0 = uit)
           - entity: number.next_homey_heating_curve_wind_correction
             name: Wind (°C per 10 km/h)
+            icon: mdi:weather-windy
           - entity: number.next_homey_heating_curve_room_correction
             name: Binnen (°C per °C te koud)
+            icon: mdi:home-thermometer
           - entity: number.next_homey_heating_curve_room_target
             name: Gewenste binnentemperatuur
+            icon: mdi:home-thermometer-outline
           - entity: number.next_homey_heating_curve_forecast_lead
             name: Vooruitkijken (uren, 0 = uit)
+            icon: mdi:weather-partly-cloudy
 
       - type: entities
         title: Nachtstand
@@ -194,16 +234,22 @@ views:
         entities:
           - entity: switch.next_homey_night_mode
             name: Nachtstand
+            icon: mdi:weather-night
           - entity: binary_sensor.next_homey_night_mode_active
             name: Nu actief
+            icon: mdi:weather-night
           - entity: time.next_homey_night_mode_start
             name: Begin
+            icon: mdi:weather-sunset-down
           - entity: time.next_homey_night_mode_end
             name: Einde
+            icon: mdi:weather-sunset-up
           - entity: number.next_homey_night_mode_max_compressor_frequency
             name: Max. compressor 's nachts
+            icon: mdi:sine-wave
           - entity: number.next_homey_night_mode_max_fan_frequency
             name: Max. ventilator 's nachts (0 = niet aanpassen)
+            icon: mdi:fan-chevron-down
 
       - type: entities
         title: Fasebewaking
@@ -212,27 +258,36 @@ views:
         entities:
           - entity: switch.next_homey_phase_guard
             name: Automatisch (op fasestroom)
+            icon: mdi:current-ac
           - entity: switch.next_homey_phase_guard_manual_economy
             name: Handmatig zuinig
+            icon: mdi:hand-back-left
           - entity: binary_sensor.next_homey_phase_guard_active
             name: Nu actief
+            icon: mdi:shield-alert-outline
           - type: attribute
             entity: binary_sensor.next_homey_phase_guard_active
             attribute: phase_current
             name: Fasestroom
             suffix: A
+            icon: mdi:shield-alert-outline
           - type: attribute
             entity: binary_sensor.next_homey_phase_guard_active
             attribute: level_name
             name: Niveau
+            icon: mdi:shield-alert-outline
           - entity: number.next_homey_phase_guard_limit
             name: Ingrijpen boven
+            icon: mdi:current-ac
           - entity: number.next_homey_phase_guard_release
             name: Vrijgeven onder (5 min)
+            icon: mdi:current-ac
           - entity: number.next_homey_phase_guard_compressor_limit
             name: Compressorgrens tijdens zuinig
+            icon: mdi:sine-wave
           - entity: switch.next_homey_phase_guard_allow_switch_off
             name: Pomp mag helemaal uit
+            icon: mdi:power-plug-off
 
       - type: entities
         title: Silent/Eco-grenzen (overdag)
@@ -240,8 +295,10 @@ views:
         entities:
           - entity: number.next_homey_silent_mode_compressor_max_frequency
             name: Max. compressor (P88)
+            icon: mdi:sine-wave
           - entity: number.next_homey_silent_mode_fan_max_frequency
             name: Max. ventilator (P89)
+            icon: mdi:fan-chevron-down
 
   # ─────────────────────────────────────────────────────────────
   # SLIMME REGELING (fase 4)
@@ -256,28 +313,36 @@ views:
         entities:
           - entity: select.next_homey_adaptive_control
             name: Stand (Uit / Meekijken / Actief)
+            icon: mdi:brain
           - entity: switch.next_homey_follow_thermostat_setpoint
             name: Doel = setpoint thermostaat
+            icon: mdi:thermostat
           - entity: sensor.next_homey_adaptive_setpoint
             name: Advies aanvoer
+            icon: mdi:brain
           - type: attribute
             entity: sensor.next_homey_adaptive_setpoint
             attribute: status
             name: Toestand
+            icon: mdi:information-outline
           - type: attribute
             entity: sensor.next_homey_adaptive_setpoint
             attribute: target_indoor
             name: Gewenst binnen
             suffix: °C
+            icon: mdi:home-thermometer-outline
           - type: attribute
             entity: sensor.next_homey_adaptive_setpoint
             attribute: indoor
             name: Binnen nu
             suffix: °C
+            icon: mdi:home-thermometer
           - entity: number.next_homey_temp_set_heating
             name: Huidig setpoint pomp
+            icon: mdi:radiator
           - entity: binary_sensor.next_homey_boiler_possibly_active
             name: CV-ketel mogelijk actief
+            icon: mdi:fire
 
       - type: history-graph
         title: Binnen en aanvoer (48 uur)
@@ -296,14 +361,19 @@ views:
         entities:
           - entity: number.next_homey_heating_curve_room_target
             name: Comforttemperatuur
+            icon: mdi:home-thermometer-outline
           - entity: number.next_homey_setback_temperature
             name: Verlaagde temperatuur
+            icon: mdi:home-thermometer
           - entity: time.next_homey_comfort_start
             name: Comfort vanaf
+            icon: mdi:home-clock
           - entity: time.next_homey_comfort_end
             name: Comfort tot
+            icon: mdi:home-clock-outline
           - entity: sensor.next_homey_preheat_duration
             name: Voorverwarmtijd
+            icon: mdi:timer-sand
 
       - type: entities
         title: Gebouwmodel
@@ -311,20 +381,25 @@ views:
         entities:
           - entity: sensor.next_homey_building_time_constant
             name: Tijdconstante
+            icon: mdi:home-clock
           - entity: sensor.next_homey_building_heat_loss
             name: Warmteverlies
+            icon: mdi:home-export-outline
           - type: attribute
             entity: sensor.next_homey_building_time_constant
             attribute: samples
             name: Geleerde uren
+            icon: mdi:home-clock
           - type: attribute
             entity: sensor.next_homey_building_time_constant
             attribute: samples_needed
             name: Nodig
+            icon: mdi:home-clock
           - type: attribute
             entity: sensor.next_homey_building_time_constant
             attribute: last_skip
             name: Laatst overgeslagen uur
+            icon: mdi:home-clock
 
       - type: entities
         title: Regelaar (geavanceerd)
@@ -332,10 +407,13 @@ views:
         entities:
           - entity: number.next_homey_adaptive_gain_kp
             name: Versterking Kp
+            icon: mdi:tune
           - entity: number.next_homey_adaptive_integral_time
             name: Integratietijd
+            icon: mdi:timer-cog-outline
           - entity: number.next_homey_adaptive_coast_threshold
             name: Afremmen vanaf (0 = uit)
+            icon: mdi:thermometer-minus
 
       - type: entities
         title: Energieprijs
@@ -343,21 +421,27 @@ views:
         entities:
           - entity: switch.next_homey_price_optimization
             name: Sturen op prijs
+            icon: mdi:cash-clock
           - type: attribute
             entity: sensor.next_homey_adaptive_setpoint
             attribute: price_status
             name: Prijsdata
+            icon: mdi:cash
           - type: attribute
             entity: sensor.next_homey_adaptive_setpoint
             attribute: price_rank_pct
             name: Positie nu (0 = goedkoopst)
             suffix: "%"
+            icon: mdi:sort-numeric-ascending
           - entity: number.next_homey_price_cheap_hours_boost
             name: Extra in goedkope uren
+            icon: mdi:cash-plus
           - entity: number.next_homey_price_expensive_hours_reduction
             name: Minder in dure uren
+            icon: mdi:cash-minus
           - entity: number.next_homey_price_cheap_expensive_share
             name: Aandeel goedkoop/duur
+            icon: mdi:percent
 
       - type: markdown
         title: Inzichten
@@ -374,28 +458,36 @@ views:
         entities:
           - entity: sensor.next_homey_weather_forecast_minimum_24h
             name: Koudste uur komende 24 uur
+            icon: mdi:weather-partly-snowy
           - type: attribute
             entity: sensor.next_homey_weather_advice
             attribute: trend
             name: Trend komende 6 uur
+            icon: mdi:chart-line-variant
           - entity: sensor.next_homey_defrost_forecast_24h
             name: Verwachte ontdooiingen (24 uur)
+            icon: mdi:snowflake-melt
           - type: attribute
             entity: sensor.next_homey_defrost_forecast_24h
             attribute: penalty_now_pct
             name: Warmteverlies ontdooien nu
             suffix: "%"
+            icon: mdi:snowflake-alert
           - entity: sensor.next_homey_emitter_delay
             name: Radiatorvertraging (geleerd)
+            icon: mdi:radiator
           - entity: sensor.next_homey_cop_best_supply_temperature
             name: Zuinigste comfortabele aanvoer
+            icon: mdi:leaf
           - type: attribute
             entity: sensor.next_homey_cop_best_supply_temperature
             attribute: gain_per_degree_pct
             name: Winst per graad lagere aanvoer
             suffix: "%"
+            icon: mdi:percent
           - entity: switch.next_homey_adaptive_cop_optimization
             name: Aanvoer optimaliseren op COP
+            icon: mdi:leaf
 
   # ─────────────────────────────────────────────────────────────
   # ENERGIE & COP
@@ -410,20 +502,28 @@ views:
         entities:
           - entity: sensor.next_homey_cop_1h
             name: 1 uur
+            icon: mdi:gauge
           - entity: sensor.next_homey_cop_24h
             name: 24 uur
+            icon: mdi:gauge
           - entity: sensor.next_homey_cop_7d
             name: 7 dagen
+            icon: mdi:gauge
           - entity: sensor.next_homey_cop_30d
             name: 30 dagen
+            icon: mdi:gauge
           - entity: sensor.next_homey_cop_today
             name: Vandaag
+            icon: mdi:gauge
           - entity: sensor.next_homey_spf_season
             name: Seizoen (SPF)
+            icon: mdi:chart-line
           - entity: sensor.next_homey_scop_en_14825
             name: SCOP
+            icon: mdi:chart-line
           - entity: sensor.next_homey_defrosts_today
             name: Ontdooid
+            icon: mdi:snowflake-melt
 
       - type: statistics-graph
         title: Warmte en stroom per dag
@@ -457,24 +557,31 @@ views:
         entities:
           - entity: sensor.next_homey_heat_produced
             name: Geleverde warmte
+            icon: mdi:fire
           - entity: sensor.next_homey_electrical_energy
             name: Stroomverbruik
+            icon: mdi:lightning-bolt
           - entity: sensor.next_homey_defrost_heat
             name: Warmte verloren aan ontdooien
+            icon: mdi:snowflake-thermometer
           - entity: sensor.next_homey_defrost_count
             name: Ontdooicycli (totaal)
+            icon: mdi:snowflake-melt
           - entity: sensor.next_homey_defrost_time
             name: Ontdooitijd (totaal)
+            icon: mdi:timer-snowflake
           - type: attribute
             entity: sensor.next_homey_spf_season
             attribute: season_heat
             name: Warmte dit seizoen
             suffix: kWh
+            icon: mdi:chart-line
           - type: attribute
             entity: sensor.next_homey_spf_season
             attribute: season_electrical_energy
             name: Stroom dit seizoen
             suffix: kWh
+            icon: mdi:chart-line
 
       - type: markdown
         title: SCOP per buitentemperatuur
@@ -495,8 +602,10 @@ views:
         entities:
           - entity: switch.next_homey_weekly_report
             name: Elke maandag om 08:05
+            icon: mdi:file-chart-outline
           - entity: sensor.next_homey_last_report
             name: Laatste rapport
+            icon: mdi:file-chart-outline
           - type: button
             name: Nu een rapport maken
             icon: mdi:file-chart-outline
@@ -526,14 +635,19 @@ views:
         entities:
           - entity: sensor.next_homey_health_status
             name: Gezondheidscheck
+            icon: mdi:stethoscope
           - entity: binary_sensor.next_homey_health_problem
             name: Probleem
+            icon: mdi:alert-decagram-outline
           - entity: sensor.next_homey_connection_quality
             name: Verbinding (24 uur)
+            icon: mdi:lan-check
           - entity: sensor.next_homey_compressor_starts
             name: Compressorstarts (totaal)
+            icon: mdi:restart
           - entity: sensor.next_homey_compressor_run_hours
             name: Draaiuren compressor
+            icon: mdi:timer-outline
 
       - type: markdown
         title: Waarschuwingen
@@ -569,22 +683,31 @@ views:
         entities:
           - entity: binary_sensor.next_homey_pump_connected
             name: Verbonden met pomp
+            icon: mdi:lan-connect
           - entity: binary_sensor.next_homey_running_status_unit_operation
             name: In bedrijf
+            icon: mdi:heat-pump
           - entity: binary_sensor.next_homey_running_status_unit_waiting_for_operation
             name: Wacht op bedrijf
+            icon: mdi:timer-sand
           - entity: binary_sensor.next_homey_running_status_shutdown_after_reaching_temp
             name: Uit (temperatuur bereikt)
+            icon: mdi:thermometer-check
           - entity: binary_sensor.next_homey_running_status_system_frosting
             name: Ontdooien
+            icon: mdi:snowflake-melt
           - entity: binary_sensor.next_homey_running_status_system_oil_return
             name: Olieretour
+            icon: mdi:oil
           - entity: binary_sensor.next_homey_running_status_primary_anti_freeze
             name: Vorstbeveiliging 1
+            icon: mdi:snowflake-alert
           - entity: binary_sensor.next_homey_running_status_secondary_anti_freeze
             name: Vorstbeveiliging 2
+            icon: mdi:snowflake-alert
           - entity: binary_sensor.next_homey_running_status_fault_alarm
             name: Storingsalarm
+            icon: mdi:alert-circle-outline
 
       - type: entities
         title: Koelcircuit
@@ -592,24 +715,34 @@ views:
         entities:
           - entity: sensor.next_homey_compressor_running_frequency
             name: Compressor (werkelijk)
+            icon: mdi:sine-wave
           - entity: sensor.next_homey_compressor_target_frequency
             name: Compressor (doel)
+            icon: mdi:target
           - entity: sensor.next_homey_fan_running_speed
             name: Ventilator
+            icon: mdi:fan
           - entity: sensor.next_homey_exhaust_temp_t5
             name: Persgas (T5)
+            icon: mdi:thermometer-high
           - entity: sensor.next_homey_suction_temp_t4
             name: Zuiggas (T4)
+            icon: mdi:thermometer-low
           - entity: sensor.next_homey_outer_coil_temp_t2
             name: Verdamper buiten (T2)
+            icon: mdi:coolant-temperature
           - entity: sensor.next_homey_high_pressure_saturation_temp
             name: Hoge druk (verz. temp.)
+            icon: mdi:gauge-full
           - entity: sensor.next_homey_low_pressure_saturation_temp
             name: Lage druk (verz. temp.)
+            icon: mdi:gauge-low
           - entity: sensor.next_homey_eev_open_step
             name: Expansieventiel
+            icon: mdi:valve
           - entity: sensor.next_homey_compressor_ipm_temp
             name: IPM-temperatuur
+            icon: mdi:chip
 
       - type: entities
         title: Elektrisch
@@ -617,16 +750,22 @@ views:
         entities:
           - entity: sensor.next_homey_electrical_power_used
             name: Gebruikt vermogen (bron in attribuut)
+            icon: mdi:flash
           - entity: sensor.next_homey_unit_input_power
             name: Vermogen (pomp zelf)
+            icon: mdi:flash
           - entity: sensor.next_homey_unit_input_voltage
             name: Spanning
+            icon: mdi:sine-wave
           - entity: sensor.next_homey_unit_input_current
             name: Stroom
+            icon: mdi:current-ac
           - entity: sensor.next_homey_ac_input_voltage
             name: AC-ingang spanning
+            icon: mdi:sine-wave
           - entity: sensor.next_homey_dc_bus_inverter_voltage
             name: DC-bus
+            icon: mdi:flash
 
       - type: entities
         title: Grenzen en versie
@@ -634,15 +773,22 @@ views:
         entities:
           - entity: sensor.next_homey_heating_temp_lower_limit
             name: Verwarming min.
+            icon: mdi:thermometer-low
           - entity: sensor.next_homey_heating_temp_upper_limit
             name: Verwarming max.
+            icon: mdi:thermometer-high
           - entity: sensor.next_homey_hot_water_temp_upper_limit
             name: Tapwater max.
+            icon: mdi:water-thermometer
           - entity: sensor.next_homey_program_version
             name: Firmware
+            icon: mdi:chip
           - entity: sensor.next_homey_protocol_version
             name: Protocol
+            icon: mdi:transit-connection-variant
           - entity: sensor.next_homey_refrigerant_type
             name: Koelmiddel
+            icon: mdi:molecule
           - entity: sensor.next_homey_unit_temperature_control_mode
             name: Regelt op
+            icon: mdi:thermometer-auto
