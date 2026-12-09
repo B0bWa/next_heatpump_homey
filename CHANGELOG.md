@@ -1,5 +1,15 @@
 # Wijzigingen
 
+## 0.9.0 — 09-12-2026
+
+- **Boilerbewaking (lastafschakeling)** ingebouwd, optioneel: kies in de opties een schakelaar (en eventueel de
+  vermogenssensor) van een apparaat op dezelfde fase. Nieuwe entiteiten *Load Guard*, *Load Guard Off Above*,
+  *Delay*, *On Below*, *Wait*, *Max Off* en *Load Guard Active*. Vervangt het losse YAML-pakket
+  `boiler_piekbewaking.yaml`: haal dat weg.
+- Fasebewaking-entiteiten worden alleen nog aangemaakt als er een fasestroomsensor is gekozen.
+- Dashboard: kaarten *Fasebewaking* en *Boilerbewaking* alleen zichtbaar als ze in gebruik zijn, plus een
+  melding op Overzicht zolang de boiler is afgeschakeld.
+
 ## 0.8.0 — 08-12-2026
 
 Fase 6, overgenomen uit de nieuwere Homey-app van HHI (eigen code):

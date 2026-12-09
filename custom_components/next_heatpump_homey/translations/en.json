@@ -54,7 +54,9 @@
           "room_temperature_entity": "Room temperature (sensor or thermostat, optional)",
           "solar_power_entity": "Solar panel power (optional)",
           "price_entity": "Price sensor with price list (optional)",
-          "phase_current_entity": "Current of the heat pump's phase (phase guard, optional)"
+          "phase_current_entity": "Current of the heat pump's phase (phase guard, optional)",
+          "load_switch_entity": "Load to switch off at a peak (switch, optional)",
+          "load_power_entity": "Power of that load (optional)"
         }
       }
     }

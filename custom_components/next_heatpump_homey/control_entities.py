@@ -287,6 +287,18 @@ class PhaseGuardSensor(_ControlBase, BinarySensorEntity):
         return info
 
 
+class LoadShedSensor(_ControlBase, BinarySensorEntity):
+    """Lastafschakeling: aan = de integratie heeft het apparaat uitgezet vanwege een piek."""
+
+    @property
+    def is_on(self) -> bool:
+        return bool(self._settings.get("ls_active"))
+
+    @property
+    def extra_state_attributes(self):
+        return dict(self.coordinator.controls.load_info)
+
+
 class PumpConnectedSensor(_ControlBase, BinarySensorEntity):
     """Aan = HA (EW11A) praat met de pomp; uit = niet bereikbaar (bijv. TFT-stand)."""
     _attr_device_class = BinarySensorDeviceClass.CONNECTIVITY
@@ -358,16 +370,30 @@ class LearningSensor(_ControlBase, SensorEntity):
         return None
 
 
+def _phase_guard_used(coordinator) -> bool:
+    return bool(coordinator.controls.phase_entity)
+
+
+def _load_shed_used(coordinator) -> bool:
+    return bool(coordinator.controls.load_entity)
+
+
 def control_switches(coordinator):
-    return [
+    extra = []
+    if _phase_guard_used(coordinator):
+        extra += [
+            ControlSwitch(coordinator, "pg_enabled", "Phase Guard", "mdi:current-ac"),
+            ControlSwitch(coordinator, "pg_manual", "Phase Guard Manual Economy", "mdi:hand-back-left"),
+            ControlSwitch(coordinator, "pg_allow_off", "Phase Guard Allow Switch Off", "mdi:power-plug-off"),
+        ]
+    if _load_shed_used(coordinator):
+        extra.append(ControlSwitch(coordinator, "ls_enabled", "Load Guard", "mdi:water-boiler-off"))
+    return extra + [
         ControlSwitch(coordinator, "curve_enabled", "Heating Curve Control", "mdi:chart-bell-curve"),
         ControlSwitch(coordinator, "night_enabled", "Night Mode", "mdi:weather-night"),
         ControlSwitch(coordinator, "price_enabled", "Price Optimization", "mdi:cash-clock"),
         ControlSwitch(coordinator, "follow_thermostat", "Follow Thermostat Setpoint", "mdi:thermostat"),
         ControlSwitch(coordinator, "report_enabled", "Weekly Report", "mdi:file-chart-outline"),
-        ControlSwitch(coordinator, "pg_enabled", "Phase Guard", "mdi:current-ac"),
-        ControlSwitch(coordinator, "pg_manual", "Phase Guard Manual Economy", "mdi:hand-back-left"),
-        ControlSwitch(coordinator, "pg_allow_off", "Phase Guard Allow Switch Off", "mdi:power-plug-off"),
         ControlSwitch(coordinator, "cop_optimize", "Adaptive COP Optimization", "mdi:leaf"),
     ]
 
@@ -377,7 +403,22 @@ def control_selects(coordinator):
 
 
 def control_numbers(coordinator):
-    return [
+    extra = []
+    if _phase_guard_used(coordinator):
+        extra += [
+            ControlNumber(coordinator, "pg_limit", "Phase Guard Limit", "mdi:current-ac", "A", 5, 63, 0.5),
+            ControlNumber(coordinator, "pg_release", "Phase Guard Release", "mdi:current-ac", "A", 5, 63, 0.5),
+            ControlNumber(coordinator, "pg_freq", "Phase Guard Compressor Limit", "mdi:sine-wave", "Hz", 20, 60, 1),
+        ]
+    if _load_shed_used(coordinator):
+        extra += [
+            ControlNumber(coordinator, "ls_limit", "Load Guard Off Above", "mdi:arrow-up-bold", "A", 5, 63, 0.5),
+            ControlNumber(coordinator, "ls_delay", "Load Guard Delay", "mdi:timer-outline", "s", 0, 120, 5),
+            ControlNumber(coordinator, "ls_release", "Load Guard On Below", "mdi:arrow-down-bold", "A", 0, 63, 0.5),
+            ControlNumber(coordinator, "ls_wait", "Load Guard Wait", "mdi:timer-sand", "min", 1, 30, 1),
+            ControlNumber(coordinator, "ls_max_off", "Load Guard Max Off", "mdi:timer-off-outline", "min", 5, 240, 5),
+        ]
+    return extra + [
         ControlNumber(coordinator, "curve_supply_at_minus10", "Heating Curve Supply at -10°C",
                       "mdi:thermometer-chevron-up", "°C", 25, 60, 1, True),
         ControlNumber(coordinator, "curve_supply_at_15", "Heating Curve Supply at 15°C",
@@ -405,9 +446,6 @@ def control_numbers(coordinator):
                       "%", 5, 45, 5),
         ControlNumber(coordinator, "night_max_freq", "Night Mode Max Compressor Frequency",
                       "mdi:sine-wave", "Hz", 20, 70, 1),
-        ControlNumber(coordinator, "pg_limit", "Phase Guard Limit", "mdi:current-ac", "A", 5, 63, 0.5),
-        ControlNumber(coordinator, "pg_release", "Phase Guard Release", "mdi:current-ac", "A", 5, 63, 0.5),
-        ControlNumber(coordinator, "pg_freq", "Phase Guard Compressor Limit", "mdi:sine-wave", "Hz", 20, 60, 1),
         ControlNumber(coordinator, "night_max_fan", "Night Mode Max Fan Frequency",
                       "mdi:fan-chevron-down", "Hz", 0, 60, 1),
         ControlNumber(coordinator, "forecast_lead_h", "Heating Curve Forecast Lead", "mdi:weather-partly-cloudy",
@@ -455,10 +493,14 @@ def control_sensors(coordinator):
 
 
 def control_binary_sensors(coordinator):
-    return [
+    extra = []
+    if _phase_guard_used(coordinator):
+        extra.append(PhaseGuardSensor(coordinator, "phase_guard", "Phase Guard Active", "mdi:shield-alert-outline"))
+    if _load_shed_used(coordinator):
+        extra.append(LoadShedSensor(coordinator, "load_shed", "Load Guard Active", "mdi:water-boiler-off"))
+    return extra + [
         NightActiveSensor(coordinator, "night_active", "Night Mode Active", "mdi:weather-night"),
         PumpConnectedSensor(coordinator, "connected", "Pump Connected", "mdi:lan-connect"),
         BoilerSensor(coordinator, "boiler", "Boiler Possibly Active", "mdi:fire"),
-        PhaseGuardSensor(coordinator, "phase_guard", "Phase Guard Active", "mdi:shield-alert-outline"),
         HealthProblemSensor(coordinator, "health_problem", "Health Problem", "mdi:alert-decagram-outline"),
     ]

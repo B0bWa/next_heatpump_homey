@@ -24,11 +24,13 @@ from .const import (
     CONF_PRICE,
     CONF_SOLAR,
     CONF_PHASE_CURRENT,
+    CONF_LOAD_SWITCH,
+    CONF_LOAD_POWER,
 )
 from .adaptive import Adaptive
 from .learning import Learning
 from .diagnostics_report import Diagnostics
-from homeassistant.helpers.event import async_track_time_change
+from homeassistant.helpers.event import async_track_state_change_event, async_track_time_change
 from .controls import Controls, Settings, compare_scans, latest_scans, save_scan, scan_registers
 from .coordinator import NextCoordinator
 from .tuya import (
@@ -87,6 +89,8 @@ async def _async_finish_setup(hass: HomeAssistant, entry: ConfigEntry, coordinat
     coordinator.controls.weather_entity = entry.options.get(CONF_WEATHER)
     coordinator.controls.room_entity = entry.options.get(CONF_ROOM)
     coordinator.controls.phase_entity = entry.options.get(CONF_PHASE_CURRENT)
+    coordinator.controls.load_entity = entry.options.get(CONF_LOAD_SWITCH)
+    coordinator.controls.load_power_entity = entry.options.get(CONF_LOAD_POWER)
     adaptive = Adaptive(hass, coordinator.controls, entry.entry_id)
     await adaptive.async_load()
     adaptive.price_entity = entry.options.get(CONF_PRICE)
@@ -116,8 +120,30 @@ async def _async_finish_setup(hass: HomeAssistant, entry: ConfigEntry, coordinat
                 logging.getLogger(__name__).exception("Weekrapport maken mislukt")
 
     entry.async_on_unload(async_track_time_change(hass, _weekly_report, hour=8, minute=5, second=0))
+    _setup_load_shedding(hass, entry, coordinator)
     _register_services(hass)
     return True
+
+
+def _setup_load_shedding(hass: HomeAssistant, entry: ConfigEntry, coordinator) -> None:
+    """Lastafschakeling direct laten reageren op een nieuwe fasestroom, niet pas bij de volgende poll."""
+    controls = coordinator.controls
+    if not controls.load_entity:
+        return
+    watched = [e for e in (controls.phase_entity, controls.load_power_entity) if e]
+
+    async def _changed(event) -> None:
+        await controls.async_evaluate_load()
+        coordinator.async_update_listeners()
+
+    async def _load_changed(event) -> None:
+        new = event.data.get("new_state")
+        controls.load_switched_externally(new.state if new else None)
+        await _changed(event)
+
+    if watched:
+        entry.async_on_unload(async_track_state_change_event(hass, watched, _changed))
+    entry.async_on_unload(async_track_state_change_event(hass, [controls.load_entity], _load_changed))
 
 
 def _coordinators(hass: HomeAssistant) -> list[NextCoordinator]:

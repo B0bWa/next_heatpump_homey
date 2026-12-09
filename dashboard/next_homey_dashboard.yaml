@@ -37,6 +37,19 @@ views:
 
             {{ state_attr('sensor.next_homey_active_faults', 'summary') }}
 
+      - type: conditional
+        conditions:
+          - condition: state
+            entity: binary_sensor.next_homey_load_guard_active
+            state: "on"
+        card:
+          type: markdown
+          content: >-
+            ### 🛑 Boiler tijdelijk afgeschakeld
+
+            Fasestroom {{ state_attr('binary_sensor.next_homey_load_guard_active', 'current') }} A,
+            al {{ state_attr('binary_sensor.next_homey_load_guard_active', 'off_minutes') }} min uit.
+
       - type: glance
         title: Status
         columns: 4
@@ -251,43 +264,117 @@ views:
             name: Max. ventilator 's nachts (0 = niet aanpassen)
             icon: mdi:fan-chevron-down
 
-      - type: entities
-        title: Fasebewaking
-        show_header_toggle: false
-        state_color: true
-        entities:
-          - entity: switch.next_homey_phase_guard
-            name: Automatisch (op fasestroom)
-            icon: mdi:current-ac
-          - entity: switch.next_homey_phase_guard_manual_economy
-            name: Handmatig zuinig
-            icon: mdi:hand-back-left
-          - entity: binary_sensor.next_homey_phase_guard_active
-            name: Nu actief
-            icon: mdi:shield-alert-outline
-          - type: attribute
-            entity: binary_sensor.next_homey_phase_guard_active
-            attribute: phase_current
-            name: Fasestroom
-            suffix: A
-            icon: mdi:shield-alert-outline
-          - type: attribute
-            entity: binary_sensor.next_homey_phase_guard_active
-            attribute: level_name
-            name: Niveau
-            icon: mdi:shield-alert-outline
-          - entity: number.next_homey_phase_guard_limit
-            name: Ingrijpen boven
-            icon: mdi:current-ac
-          - entity: number.next_homey_phase_guard_release
-            name: Vrijgeven onder (5 min)
-            icon: mdi:current-ac
-          - entity: number.next_homey_phase_guard_compressor_limit
-            name: Compressorgrens tijdens zuinig
-            icon: mdi:sine-wave
-          - entity: switch.next_homey_phase_guard_allow_switch_off
-            name: Pomp mag helemaal uit
-            icon: mdi:power-plug-off
+      # Alleen zichtbaar als in de opties een fasestroomsensor is gekozen
+      - type: conditional
+        conditions:
+          - condition: state
+            entity: switch.next_homey_phase_guard
+            state_not: unavailable
+        card:
+          type: entities
+          title: Fasebewaking
+          show_header_toggle: false
+          state_color: true
+          entities:
+            - entity: switch.next_homey_phase_guard
+              name: Automatisch (op fasestroom)
+              icon: mdi:current-ac
+            - entity: switch.next_homey_phase_guard_manual_economy
+              name: Handmatig zuinig
+              icon: mdi:hand-back-left
+            - entity: binary_sensor.next_homey_phase_guard_active
+              name: Nu actief
+              icon: mdi:shield-alert-outline
+            - type: attribute
+              entity: binary_sensor.next_homey_phase_guard_active
+              attribute: phase_current
+              name: Fasestroom
+              suffix: A
+              icon: mdi:shield-alert-outline
+            - type: attribute
+              entity: binary_sensor.next_homey_phase_guard_active
+              attribute: level_name
+              name: Niveau
+              icon: mdi:shield-alert-outline
+            - entity: number.next_homey_phase_guard_limit
+              name: Ingrijpen boven
+              icon: mdi:current-ac
+            - entity: number.next_homey_phase_guard_release
+              name: Vrijgeven onder (5 min)
+              icon: mdi:current-ac
+            - entity: number.next_homey_phase_guard_compressor_limit
+              name: Compressorgrens tijdens zuinig
+              icon: mdi:sine-wave
+            - entity: switch.next_homey_phase_guard_allow_switch_off
+              name: Pomp mag helemaal uit
+              icon: mdi:power-plug-off
+
+      # Alleen zichtbaar als in de opties een apparaat om af te schakelen is gekozen
+      - type: conditional
+        conditions:
+          - condition: state
+            entity: switch.next_homey_load_guard
+            state_not: unavailable
+        card:
+          type: entities
+          title: Boilerbewaking (lastafschakeling)
+          show_header_toggle: false
+          state_color: true
+          entities:
+            - entity: switch.next_homey_load_guard
+              name: Bewaking aan
+              icon: mdi:water-boiler-off
+            - entity: binary_sensor.next_homey_load_guard_active
+              name: Nu afgeschakeld
+              icon: mdi:water-boiler-alert
+            - type: attribute
+              entity: binary_sensor.next_homey_load_guard_active
+              attribute: entity
+              name: Apparaat
+              icon: mdi:water-boiler
+            - type: attribute
+              entity: binary_sensor.next_homey_load_guard_active
+              attribute: load_on
+              name: Apparaat aan
+              icon: mdi:power
+            - type: attribute
+              entity: binary_sensor.next_homey_load_guard_active
+              attribute: load_power_w
+              name: Vermogen apparaat
+              suffix: W
+              icon: mdi:flash
+            - type: attribute
+              entity: binary_sensor.next_homey_load_guard_active
+              attribute: current
+              name: Fasestroom
+              suffix: A
+              icon: mdi:current-ac
+            - type: attribute
+              entity: binary_sensor.next_homey_load_guard_active
+              attribute: off_minutes
+              name: Al uit (minuten)
+              suffix: min
+              icon: mdi:timer-outline
+            - type: attribute
+              entity: binary_sensor.next_homey_load_guard_active
+              attribute: last_action
+              name: Laatste actie
+              icon: mdi:history
+            - entity: number.next_homey_load_guard_off_above
+              name: Uit boven
+              icon: mdi:arrow-up-bold
+            - entity: number.next_homey_load_guard_delay
+              name: Vertraging voor uit
+              icon: mdi:timer-outline
+            - entity: number.next_homey_load_guard_on_below
+              name: Weer aan onder
+              icon: mdi:arrow-down-bold
+            - entity: number.next_homey_load_guard_wait
+              name: Wachttijd voor aan
+              icon: mdi:timer-sand
+            - entity: number.next_homey_load_guard_max_off
+              name: Maximaal uit
+              icon: mdi:timer-off-outline
 
       - type: entities
         title: Silent/Eco-grenzen (overdag)

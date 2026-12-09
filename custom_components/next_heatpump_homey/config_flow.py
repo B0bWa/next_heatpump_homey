@@ -12,6 +12,7 @@ from .const import (
     DOMAIN, DEFAULT_PORT, DEFAULT_SLAVE, DEFAULT_SCAN_INTERVAL,
     CONF_EXPERT_MODE, CONF_PARAM_INTERVAL, DEFAULT_PARAM_INTERVAL,
     CONF_EXT_POWER, CONF_EXT_ENERGY, CONF_WEATHER, CONF_ROOM, CONF_PRICE, CONF_SOLAR, CONF_PHASE_CURRENT,
+    CONF_LOAD_SWITCH, CONF_LOAD_POWER,
 )
 from homeassistant.helpers import selector
 from .tuya import (
@@ -191,6 +192,17 @@ class NextOptionsFlow(config_entries.OptionsFlow):
                     description={"suggested_value": self._config_entry.options.get(CONF_PHASE_CURRENT)},
                 ): selector.EntitySelector(
                     selector.EntitySelectorConfig(domain="sensor", device_class="current")
+                ),
+                # Lastafschakeling: leeg laten = niet gebruiken
+                vol.Optional(
+                    CONF_LOAD_SWITCH,
+                    description={"suggested_value": self._config_entry.options.get(CONF_LOAD_SWITCH)},
+                ): selector.EntitySelector(selector.EntitySelectorConfig(domain="switch")),
+                vol.Optional(
+                    CONF_LOAD_POWER,
+                    description={"suggested_value": self._config_entry.options.get(CONF_LOAD_POWER)},
+                ): selector.EntitySelector(
+                    selector.EntitySelectorConfig(domain="sensor", device_class="power")
                 ),
             }
         )

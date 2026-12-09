@@ -13,6 +13,7 @@ Bij uitzetten wordt teruggezet wat er stond.
 """
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import os
@@ -84,6 +85,16 @@ DEFAULTS = {
     "pg_freq": 30,             # Hz — compressorgrens tijdens zuinig draaien
     "pg_level": 0,             # 0 = vrij, 1 = zuinig, 2 = uit
     "pg_saved": None,          # {"running_mode", "p88", "onoff"}
+    # Lastafschakeling: een ander apparaat op dezelfde fase (bijv. close-in boiler)
+    # gaat eerst uit, vóór de fasebewaking van de pomp ingrijpt.
+    "ls_enabled": False,
+    "ls_limit": 20.0,          # A — uit boven
+    "ls_delay": 10,            # s — zo lang boven de grens
+    "ls_release": 11.0,        # A — weer aan onder
+    "ls_wait": 2,              # min — zo lang onder de vrijgavegrens
+    "ls_max_off": 30,          # min — daarna hoe dan ook weer aan
+    "ls_active": False,        # intern: wij hebben het apparaat uitgezet
+    "ls_off_since": None,      # intern: tijdstempel
     # interne toestand (niet als entiteit)
     "night_active": False,
     "night_saved": None,           # {"running_mode": int, "p88": int}
@@ -141,6 +152,15 @@ class Controls:
         self.curve_info: dict = {}
         self.adaptive = None  # fase 4, gezet in __init__.py
         self.learning = None  # fase 6, gezet in __init__.py
+        # lastafschakeling (alleen als er een schakelaar is gekozen)
+        self.load_entity: str | None = None
+        self.load_power_entity: str | None = None
+        self.load_info: dict = {}
+        self._ls_over_since: float | None = None
+        self._ls_under_since: float | None = None
+        self._ls_armed = True
+        self._ls_switching = False
+        self._ls_lock = asyncio.Lock()
         self.phase_entity: str | None = None
         self.guard_info: dict = {"level": 0}
         self._pg_over_since: float | None = None
@@ -201,6 +221,7 @@ class Controls:
                                       target if target is not None else float(self.settings.get("room_target")))
             except Exception:  # leren mag de regeling nooit breken
                 _LOGGER.exception("Fout in weersverwachting/leren")
+        await self.async_evaluate_load(now)
         await self._run_guard(data, now)
         if not self.settings.get("pg_level"):
             await self._run_night(data, now)
@@ -340,6 +361,97 @@ class Controls:
             value /= 1000
         return value
 
+    # ── lastafschakeling ─────────────────────────────────────────────────
+    def _load_is_on(self) -> bool | None:
+        st = self.hass.states.get(self.load_entity) if self.load_entity else None
+        if st is None or st.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
+            return None
+        return st.state == "on"
+
+    def load_switched_externally(self, new_state: str | None) -> None:
+        """Iemand zet het apparaat zelf aan terwijl wij het uit hadden: dan laten we het met rust."""
+        if new_state == "on" and self.settings.get("ls_active") and not self._ls_switching:
+            self.settings.set("ls_active", False)
+            self.settings.set("ls_off_since", None)
+            self._ls_armed = False      # niet meteen weer uit; pas na een dip onder de grens
+            _LOGGER.info("Lastafschakeling: %s met de hand aangezet, bewaking laat hem met rust", self.load_entity)
+
+    async def _switch_load(self, on: bool) -> bool:
+        self._ls_switching = True
+        try:
+            await self.hass.services.async_call(
+                "switch", "turn_on" if on else "turn_off", {"entity_id": self.load_entity}, blocking=True)
+            return True
+        except Exception as err:  # noqa: BLE001 - apparaat even onbereikbaar
+            _LOGGER.warning("Lastafschakeling: %s %s mislukt: %s", self.load_entity, "aan" if on else "uit", err)
+            return False
+        finally:
+            self._ls_switching = False
+
+    async def async_evaluate_load(self, now: datetime | None = None) -> None:
+        """Bij elke nieuwe fasestroom (en elke pollcyclus): apparaat uit of weer aan.
+
+        Uit: stroom langer dan 'vertraging' boven de grens. Aan: stroom
+        'wachttijd' lang onder de vrijgavegrens, of de maximale uit-tijd is om.
+        Na die maximale tijd pas opnieuw uit als de stroom eerst onder de grens
+        is geweest, anders gaat het apparaat steeds aan en uit.
+        """
+        if not self.load_entity:
+            return
+        async with self._ls_lock:
+            s = self.settings
+            ts = (now or dt_util.now()).timestamp()
+            current = self._phase_current()
+            active = bool(s.get("ls_active"))
+            limit, release = float(s.get("ls_limit")), float(s.get("ls_release"))
+            reason = None
+            if current is not None:
+                if current > limit:
+                    self._ls_under_since = None
+                    self._ls_over_since = self._ls_over_since or ts
+                else:
+                    self._ls_over_since = None
+                    self._ls_armed = True
+                    if current < release:
+                        self._ls_under_since = self._ls_under_since or ts
+                    else:
+                        self._ls_under_since = None
+
+            if active:
+                off_since = s.get("ls_off_since") or ts
+                if not s.get("ls_enabled"):
+                    reason = "bewaking uitgezet"
+                elif ts - off_since >= int(s.get("ls_max_off")) * 60:
+                    reason = "maximale uit-tijd bereikt"
+                    self._ls_armed = False
+                elif self._ls_under_since is not None and ts - self._ls_under_since >= int(s.get("ls_wait")) * 60:
+                    reason = "stroom laag"
+                if reason and await self._switch_load(True):
+                    s.set("ls_active", False)
+                    s.set("ls_off_since", None)
+                    _LOGGER.warning("Lastafschakeling: %s weer aan (%s, fase %s A)", self.load_entity, reason, current)
+            elif (s.get("ls_enabled") and self._ls_armed and self._ls_over_since is not None
+                    and ts - self._ls_over_since >= int(s.get("ls_delay")) and self._load_is_on()):
+                if await self._switch_load(False):
+                    s.set("ls_active", True)
+                    s.set("ls_off_since", ts)
+                    reason = "piek"
+                    _LOGGER.warning("Lastafschakeling: %s uit (fase %s A, grens %s A)", self.load_entity, current, limit)
+
+            power = None
+            pst = self.hass.states.get(self.load_power_entity) if self.load_power_entity else None
+            try:
+                power = float(pst.state) if pst else None
+            except (TypeError, ValueError):
+                power = None
+            off_since = s.get("ls_off_since")
+            self.load_info = {
+                "entity": self.load_entity, "current": current, "limit": limit, "release": release,
+                "load_on": self._load_is_on(), "load_power_w": power,
+                "off_minutes": round((ts - off_since) / 60, 1) if off_since else None,
+                "armed": self._ls_armed, "last_action": reason or self.load_info.get("last_action"),
+            }
+
     async def _run_guard(self, data: dict, now: datetime) -> None:
         """Pomp tijdelijk zuiniger (of uit) als de fasestroom te hoog wordt.
 
@@ -376,12 +488,6 @@ class Controls:
             target = 0
 
         running = data.get("Running Mode")
-        # Via Tuya zijn P88/P89 niet schrijfbaar: dan alleen de Eco-stand
-        can_write = getattr(self.coordinator, "can_write", lambda _a: True)
-        if not can_write(REG_SILENT_COMP_FREQ):
-            freq = None
-        if not can_write(REG_SILENT_FAN_FREQ):
-            fan = 0
         p88 = data.get("Silent Mode - Compressor Max Frequency")
         freq = int(s.get("pg_freq"))
         if target >= 1:

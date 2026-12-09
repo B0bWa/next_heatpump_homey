@@ -216,7 +216,8 @@ bedrijfstellers lopen vanaf deze versie.
 ## Fasebewaking
 
 Voorkomt dat de hoofdzekering doorslaat als de warmtepomp samen met andere grote verbruikers op dezelfde fase
-draait. Kies in de opties de **stroom van de fase van de warmtepomp** (bijv. van de P1-meter).
+draait. Kies in de opties de **stroom van de fase van de warmtepomp** (bijv. van de P1-meter). Zonder die
+keuze worden de entiteiten hieronder niet aangemaakt en blijft de kaart op het dashboard verborgen.
 
 | Entiteit | Standaard | Wat |
 |---|---|---|
@@ -229,6 +230,28 @@ draait. Kies in de opties de **stroom van de fase van de warmtepomp** (bijv. van
 Zuinig = Eco-stand met de lage compressorgrens; na afloop wordt teruggezet wat er stond (ook als de nachtstand
 actief was). `binary_sensor.next_homey_phase_guard_active` toont het niveau en de gemeten stroom. Via Tuya kan
 alleen de Eco-stand (en eventueel uitzetten), geen compressorgrens.
+
+## Boilerbewaking (lastafschakeling, optioneel)
+
+Zet een **ander apparaat** op dezelfde fase (bijv. een close-in boiler) tijdelijk uit bij een piek, en daarna
+vanzelf weer aan. Kies in de opties naast de fasestroom een **schakelaar** (bijv. `switch.close_in_boiler`) en
+optioneel de **vermogenssensor** van dat apparaat. Laat je de schakelaar leeg, dan worden er geen entiteiten
+aangemaakt en blijft de dashboardkaart verborgen.
+
+| Entiteit | Standaard | Wat |
+|---|---|---|
+| *Load Guard* | uit | Bewaking aan/uit; uitzetten zet een afgeschakeld apparaat direct weer aan |
+| *Load Guard Off Above* / *Delay* | 20 A / 10 s | Uit als de stroom zo lang boven de grens blijft |
+| *Load Guard On Below* / *Wait* | 11 A / 2 min | Weer aan als de stroom zo lang onder deze grens blijft |
+| *Load Guard Max Off* | 30 min | Hoe dan ook weer aan na deze tijd |
+| *Load Guard Active* | — | Aan = afgeschakeld; attributen met stroom, vermogen, minuten uit en laatste actie |
+
+De bewaking zet alleen weer aan wat hij zelf heeft uitgezet. Zet je het apparaat zelf aan, dan laat hij het met
+rust tot de stroom eerst onder de grens is geweest; na *Max Off* geldt hetzelfde, zodat het apparaat niet
+steeds aan en uit gaat. De bewaking reageert direct op elke nieuwe meting van de fasestroom.
+
+Gebruik je nog het losse YAML-pakket `boiler_piekbewaking.yaml`? Haal dat dan weg (of zet die automatisering
+uit), anders sturen twee regelingen dezelfde schakelaar.
 
 ### Expertmodus
 

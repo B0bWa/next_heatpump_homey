@@ -583,3 +583,6 @@ def device_info(entry_id: str):
 
 # Fasebewaking: stroom per fase (bijv. P1-meter), optioneel
 CONF_PHASE_CURRENT = "phase_current_entity"
+# Lastafschakeling: ander apparaat op dezelfde fase (bijv. close-in boiler), optioneel
+CONF_LOAD_SWITCH = "load_switch_entity"
+CONF_LOAD_POWER = "load_power_entity"
