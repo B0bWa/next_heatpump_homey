@@ -55,10 +55,14 @@
           "solar_power_entity": "Opwekvermogen zonnepanelen (optioneel)",
           "price_entity": "Prijssensor met prijslijst (optioneel)",
           "phase_current_entity": "Stroom van de fase van de warmtepomp (fasebewaking, optioneel)",
-          "load_switch_entity": "Apparaat afschakelen bij piek (schakelaar, optioneel)",
+          "load_switch_entity": "Apparaat afschakelen bij piek, bijv. boiler (schakelaar, optioneel)",
           "load_power_entity": "Vermogen van dat apparaat (optioneel)"
         }
       }
+    },
+    "error": {
+      "load_own_entity": "Kies hier de schakelaar van het apparaat dat uit moet (bijv. de boiler), niet een schakelaar van deze integratie.",
+      "load_needs_phase": "Voor de boilerbewaking moet ook de stroom van de fase zijn gekozen."
     }
   },
   "services": {

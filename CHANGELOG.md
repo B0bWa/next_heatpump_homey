@@ -1,5 +1,10 @@
 # Wijzigingen
 
+## 0.9.1 — 09-12-2026
+
+- Opties: bij *Apparaat afschakelen bij piek* kan geen schakelaar van deze integratie zelf meer gekozen worden
+  (zoals *Phase Guard*), en de fasestroom moet dan ook ingevuld zijn. Duidelijkere omschrijving van het veld.
+
 ## 0.9.0 — 09-12-2026
 
 - **Boilerbewaking (lastafschakeling)** ingebouwd, optioneel: kies in de opties een schakelaar (en eventueel de

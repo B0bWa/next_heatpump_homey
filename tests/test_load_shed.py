@@ -114,3 +114,19 @@ async def test_manual_on_releases(hass, fake_modbus, clock):  # noqa: F811
     hass.states.async_set(BOILER, "off")
     await _amps(hass, clock, 5, 600)
     assert hass.states.get(BOILER).state == "off"
+
+
+async def test_options_reject_own_switch(hass, fake_modbus):
+    realistic(fake_modbus)
+    await _setup(hass, {CONF_PHASE_CURRENT: PHASE})
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {CONF_PHASE_CURRENT: PHASE, CONF_LOAD_SWITCH: "switch.next_homey_phase_guard"})
+    assert result["errors"] == {CONF_LOAD_SWITCH: "load_own_entity"}
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {CONF_LOAD_SWITCH: BOILER})
+    assert result["errors"] == {CONF_LOAD_SWITCH: "load_needs_phase"}
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {CONF_PHASE_CURRENT: PHASE, CONF_LOAD_SWITCH: BOILER})
+    assert result["type"] == "create_entry"

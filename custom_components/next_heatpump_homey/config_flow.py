@@ -14,7 +14,7 @@ from .const import (
     CONF_EXT_POWER, CONF_EXT_ENERGY, CONF_WEATHER, CONF_ROOM, CONF_PRICE, CONF_SOLAR, CONF_PHASE_CURRENT,
     CONF_LOAD_SWITCH, CONF_LOAD_POWER,
 )
-from homeassistant.helpers import selector
+from homeassistant.helpers import entity_registry as er, selector
 from .tuya import (
     CONF_CONNECTION, CONNECTION_MODBUS, CONNECTION_TUYA,
     CONF_DEVICE_ID, CONF_LOCAL_KEY, CONF_PROTOCOL, PROTOCOL_VERSIONS,
@@ -128,9 +128,25 @@ class NextOptionsFlow(config_entries.OptionsFlow):
     def _current(self, key, default):
         return self._config_entry.options.get(key, self._config_entry.data.get(key, default))
 
+    def _check_load_options(self, user_input: dict) -> dict:
+        """De af te schakelen schakelaar moet een ander apparaat zijn, en de fasestroom moet bekend zijn."""
+        errors = {}
+        load = user_input.get(CONF_LOAD_SWITCH)
+        if not load:
+            return errors
+        entry = er.async_get(self.hass).async_get(load)
+        if (entry is not None and entry.platform == DOMAIN) or load.startswith("switch.next_homey_"):
+            errors[CONF_LOAD_SWITCH] = "load_own_entity"
+        elif not user_input.get(CONF_PHASE_CURRENT):
+            errors[CONF_LOAD_SWITCH] = "load_needs_phase"
+        return errors
+
     async def async_step_init(self, user_input=None):
+        errors = {}
         if user_input is not None:
-            return self.async_create_entry(title="", data=user_input)
+            errors = self._check_load_options(user_input)
+            if not errors:
+                return self.async_create_entry(title="", data=user_input)
 
         schema = vol.Schema(
             {
@@ -206,4 +222,6 @@ class NextOptionsFlow(config_entries.OptionsFlow):
                 ),
             }
         )
-        return self.async_show_form(step_id="init", data_schema=schema)
+        if user_input is not None:
+            schema = self.add_suggested_values_to_schema(schema, user_input)
+        return self.async_show_form(step_id="init", data_schema=schema, errors=errors)

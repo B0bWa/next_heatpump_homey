@@ -55,10 +55,14 @@
           "solar_power_entity": "Solar panel power (optional)",
           "price_entity": "Price sensor with price list (optional)",
           "phase_current_entity": "Current of the heat pump's phase (phase guard, optional)",
-          "load_switch_entity": "Load to switch off at a peak (switch, optional)",
+          "load_switch_entity": "Appliance to switch off on a peak, e.g. boiler (switch, optional)",
           "load_power_entity": "Power of that load (optional)"
         }
       }
+    },
+    "error": {
+      "load_own_entity": "Pick the switch of the appliance to turn off (e.g. the boiler), not a switch of this integration.",
+      "load_needs_phase": "Load shedding also needs the phase current sensor."
     }
   },
   "services": {
