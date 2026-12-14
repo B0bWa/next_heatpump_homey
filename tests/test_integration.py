@@ -117,3 +117,14 @@ async def test_climate_temperatures(hass, fake_modbus):
     assert state.state == "heat"
     assert state.attributes["current_temperature"] == 31
     assert state.attributes["temperature"] == 45
+
+
+@pytest.mark.parametrize(("raw", "preset"), [(0, "none"), (1, "boost"), (2, "eco")])
+async def test_climate_preset_readback(hass, fake_modbus, raw, preset):
+    """Running Mode (0x0307) wordt teruggelezen als het juiste preset (Eco gaf 'none')."""
+    fake_modbus.regs[0x0304] = 1
+    fake_modbus.regs[0x0305] = 1
+    fake_modbus.regs[0x0307] = raw
+    await _setup(hass)
+    state = hass.states.get("climate.next_homey")
+    assert state.attributes["preset_mode"] == preset

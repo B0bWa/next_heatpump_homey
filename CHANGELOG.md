@@ -1,5 +1,10 @@
 # Wijzigingen
 
+## 0.9.2 — 14-12-2026
+
+- Klimaat: in Eco-stand (Running Mode 2) toont `preset_mode` nu `eco` in plaats van `none`. Automations die het
+  preset controleren schrijven daardoor niet meer bij elke run opnieuw naar register 0x0307.
+
 ## 0.9.1 — 09-12-2026
 
 - Opties: bij *Apparaat afschakelen bij piek* kan geen schakelaar van deze integratie zelf meer gekozen worden

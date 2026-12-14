@@ -132,9 +132,12 @@ class NextClimate(CoordinatorEntity, ClimateEntity):
     def preset_mode(self) -> str | None:
         """Return current preset (Standard/Boost/Silent)."""
         running_mode = self.coordinator.data.get("Running Mode")
+        # const.py noemt waarde 2 "Eco" (fabrieksmatig "Silent mode");
+        # "Silent" blijft staan voor oudere/Tuya-varianten van de naam.
         mode_map = {
             "Standard Mode": PRESET_NONE,
             "Boost":         PRESET_BOOST,
+            "Eco":           PRESET_ECO,
             "Silent":        PRESET_ECO,
         }
         return mode_map.get(running_mode, PRESET_NONE)
