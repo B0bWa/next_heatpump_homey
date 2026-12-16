@@ -1,17 +1,17 @@
 # Wijzigingen
 
-## 0.9.2 — 14-12-2026
-
-- Klimaat: in Eco-stand (Running Mode 2) toont `preset_mode` nu `eco` in plaats van `none`. Automations die het
-  preset controleren schrijven daardoor niet meer bij elke run opnieuw naar register 0x0307.
-
-## 0.9.2 — 16-12-2026
+## 0.9.3 — 16-12-2026
 
 - **Opnieuw configureren**: IP-adres, poort en slave-ID (of bij Tuya IP, local key en protocol) wijzigen via
   *Apparaten & diensten → Next Heatpump (Homey-port) → drie puntjes → Opnieuw configureren*. Instellingen,
   geleerde gegevens, statistiek en entiteiten blijven behouden. Handig bij overstappen naar een andere gateway.
 - Fix: een instelling die minder dan 5 seconden vóór een herstart van de integratie werd gewijzigd (bijv. door
   de opties op te slaan) ging verloren. Instellingen worden nu bij het uitladen direct weggeschreven.
+
+## 0.9.2 — 14-12-2026
+
+- Klimaat: in Eco-stand (Running Mode 2) toont `preset_mode` nu `eco` in plaats van `none`. Automations die het
+  preset controleren schrijven daardoor niet meer bij elke run opnieuw naar register 0x0307.
 
 ## 0.9.1 — 09-12-2026
 
