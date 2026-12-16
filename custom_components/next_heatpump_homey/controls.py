@@ -123,6 +123,10 @@ class Settings:
         self.values[key] = value
         self._store.async_delay_save(lambda: self.values, 5)
 
+    async def async_save(self) -> None:
+        """Direct wegschrijven (bij uitladen), zodat een net gewijzigde instelling niet verloren gaat."""
+        await self._store.async_save(self.values)
+
 
 def _parse_time(value: str) -> dtime:
     h, m, *rest = (int(x) for x in str(value).split(":"))

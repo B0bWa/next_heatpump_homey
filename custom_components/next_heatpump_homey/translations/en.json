@@ -29,6 +29,17 @@
           "protocol_version": "Protocol version",
           "scan_interval": "Scan interval (seconds)"
         }
+      },
+      "reconfigure": {
+        "title": "Change connection",
+        "description": "New address of the gateway or heat pump. Settings, learned data and entities are kept.",
+        "data": {
+          "host": "IP address",
+          "port": "Port (default 502)",
+          "slave": "Modbus slave ID (default 1)",
+          "local_key": "Local key",
+          "protocol_version": "Protocol version"
+        }
       }
     },
     "error": {
@@ -36,7 +47,8 @@
       "cannot_connect_tuya": "No response via Tuya. Check IP address, device ID, local key and protocol version (usually 3.3 or 3.4)."
     },
     "abort": {
-      "already_configured": "This heat pump has already been added."
+      "already_configured": "This heat pump has already been added.",
+      "reconfigure_successful": "Connection updated."
     }
   },
   "options": {

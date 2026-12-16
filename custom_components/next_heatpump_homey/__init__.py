@@ -251,6 +251,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if unloaded:
         coordinator = hass.data[DOMAIN].pop(entry.entry_id)
         await coordinator.energy.async_save()
+        if coordinator.controls:
+            await coordinator.controls.settings.async_save()
         if coordinator.controls and coordinator.controls.adaptive:
             await coordinator.controls.adaptive.async_save()
         if coordinator.controls and coordinator.controls.learning:

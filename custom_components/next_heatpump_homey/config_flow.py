@@ -113,6 +113,54 @@ class NextConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             errors=errors,
         )
 
+    async def async_step_reconfigure(self, user_input=None):
+        """Adres van de gateway (of pomp) wijzigen zonder instellingen en geleerde gegevens te verliezen."""
+        entry = self._get_reconfigure_entry()
+        tuya = entry.data.get(CONF_CONNECTION) == CONNECTION_TUYA
+        errors = {}
+        if user_input is not None:
+            data = {**entry.data, **user_input}
+
+            def _check():
+                if tuya:
+                    import tinytuya  # noqa: PLC0415
+                    dev = tinytuya.Device(data[CONF_DEVICE_ID], address=data[CONF_HOST],
+                                          local_key=data[CONF_LOCAL_KEY], version=float(data[CONF_PROTOCOL]))
+                    dev.set_socketTimeout(5)
+                    result = dev.status()
+                    return isinstance(result, dict) and isinstance(result.get("dps"), dict)
+                from pymodbus.client import ModbusTcpClient  # noqa: PLC0415
+                client = ModbusTcpClient(host=data[CONF_HOST], port=data[CONF_PORT])
+                connected = client.connect()
+                client.close()
+                return connected
+
+            try:
+                ok = await self.hass.async_add_executor_job(_check)
+            except Exception:  # noqa: BLE001
+                ok = False
+            if not ok:
+                errors["base"] = "cannot_connect_tuya" if tuya else "cannot_connect"
+            else:
+                title = (f"Next Heatpump Homey-port Tuya ({data[CONF_HOST]})" if tuya
+                         else f"Next Heatpump Homey-port ({data[CONF_HOST]})")
+                return self.async_update_reload_and_abort(entry, data_updates=user_input, title=title)
+
+        d = entry.data
+        if tuya:
+            schema = vol.Schema({
+                vol.Required(CONF_HOST, default=d.get(CONF_HOST, "")): str,
+                vol.Required(CONF_LOCAL_KEY, default=d.get(CONF_LOCAL_KEY, "")): str,
+                vol.Required(CONF_PROTOCOL, default=d.get(CONF_PROTOCOL, "3.4")): vol.In(PROTOCOL_VERSIONS),
+            })
+        else:
+            schema = vol.Schema({
+                vol.Required(CONF_HOST, default=d.get(CONF_HOST, "")): str,
+                vol.Required(CONF_PORT, default=d.get(CONF_PORT, DEFAULT_PORT)): int,
+                vol.Required(CONF_SLAVE, default=d.get(CONF_SLAVE, DEFAULT_SLAVE)): int,
+            })
+        return self.async_show_form(step_id="reconfigure", data_schema=schema, errors=errors)
+
     @staticmethod
     @callback
     def async_get_options_flow(config_entry):

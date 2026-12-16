@@ -29,6 +29,17 @@
           "protocol_version": "Protocolversie",
           "scan_interval": "Scaninterval (seconden)"
         }
+      },
+      "reconfigure": {
+        "title": "Change connection",
+        "description": "New address of the gateway or heat pump. Settings, learned data and entities are kept.",
+        "data": {
+          "host": "IP address",
+          "port": "Port (default 502)",
+          "slave": "Modbus slave ID (default 1)",
+          "local_key": "Local key",
+          "protocol_version": "Protocol version"
+        }
       }
     },
     "error": {
@@ -36,7 +47,8 @@
       "cannot_connect_tuya": "Geen antwoord via Tuya. Controleer IP-adres, device ID, local key en protocolversie (meestal 3.3 of 3.4)."
     },
     "abort": {
-      "already_configured": "Deze warmtepomp is al toegevoegd."
+      "already_configured": "Deze warmtepomp is al toegevoegd.",
+      "reconfigure_successful": "Connection updated."
     }
   },
   "options": {
