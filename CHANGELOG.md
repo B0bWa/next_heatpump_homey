@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 0.9.4 — 17-12-2026
+
+- Fasebewaking: duidelijkere logregel bij handmatig aan/uit (geen "fasestroom None A" meer).
+
 ## 0.9.3 — 16-12-2026
 
 - **Opnieuw configureren**: IP-adres, poort en slave-ID (of bij Tuya IP, local key en protocol) wijzigen via

@@ -501,8 +501,11 @@ class Controls:
                     "p88": p88,
                     "onoff": data.get("ON/OFF"),
                 })
-                _LOGGER.warning("Fasebewaking: warmtepomp zuiniger (fasestroom %s A, grens %s A%s)",
-                                current, limit, ", handmatig" if manual else "")
+                if manual and not auto:
+                    _LOGGER.warning("Fasebewaking: warmtepomp zuiniger (handmatig aangezet)")
+                else:
+                    _LOGGER.warning("Fasebewaking: warmtepomp zuiniger (fasestroom %s A, grens %s A)",
+                                    current, limit)
             if p88 is not None and p88 != freq and await self._write(REG_SILENT_COMP_FREQ, freq):
                 data["Silent Mode - Compressor Max Frequency"] = freq
             if running != "Eco" and await self._write(REG_RUNNING_MODE, RUNNING_MODE_ECO):
@@ -525,7 +528,10 @@ class Controls:
                 await self._write(REG_RUNNING_MODE, int(saved["running_mode"]))
             s.set("pg_level", 0)
             s.set("pg_saved", None)
-            _LOGGER.warning("Fasebewaking: warmtepomp weer vrij (fasestroom %s A)", current)
+            if current is None or not s.get("pg_enabled"):
+                _LOGGER.warning("Fasebewaking: warmtepomp weer vrij (handmatig of bewaking uitgezet)")
+            else:
+                _LOGGER.warning("Fasebewaking: warmtepomp weer vrij (fasestroom %s A)", current)
         self.guard_info = {
             "level": int(s.get("pg_level") or 0),
             "phase_current": current,
