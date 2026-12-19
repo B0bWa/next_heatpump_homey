@@ -1,5 +1,14 @@
 # Wijzigingen
 
+## 0.10.0 — 19-12-2026
+
+- **Stooklijn met steunpunten**: naast −10 en 15 °C nu optionele punten bij −5, 0, 5 en 10 °C
+  (*Heating Curve Supply at …*, 0 = niet gebruikt). Tussen de punten een rechte lijn, buiten −10/15 °C
+  doorgetrokken. Zonder tussenpunten werkt de stooklijn precies als voorheen.
+- Attribuut `curve_points` op *Heating Curve Setpoint*; *slope* is nu de helling van het stuk waar de
+  buitentemperatuur op valt.
+- Dashboard: de vier nieuwe punten op Bediening onder *Stooklijn (Home Assistant)*.
+
 ## 0.9.4 — 17-12-2026
 
 - Fasebewaking: duidelijkere logregel bij handmatig aan/uit (geen "fasestroom None A" meer).

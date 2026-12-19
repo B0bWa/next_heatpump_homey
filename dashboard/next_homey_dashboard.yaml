@@ -217,6 +217,18 @@ views:
           - entity: number.next_homey_heating_curve_supply_at_10degc
             name: Aanvoer bij −10 °C
             icon: mdi:thermometer-chevron-up
+          - entity: number.next_homey_heating_curve_supply_at_minus_5degc
+            name: Aanvoer bij −5 °C (0 = auto)
+            icon: mdi:chart-line-variant
+          - entity: number.next_homey_heating_curve_supply_at_0degc
+            name: Aanvoer bij 0 °C (0 = auto)
+            icon: mdi:chart-line-variant
+          - entity: number.next_homey_heating_curve_supply_at_plus_5degc
+            name: Aanvoer bij 5 °C (0 = auto)
+            icon: mdi:chart-line-variant
+          - entity: number.next_homey_heating_curve_supply_at_plus_10degc
+            name: Aanvoer bij 10 °C (0 = auto)
+            icon: mdi:chart-line-variant
           - entity: number.next_homey_heating_curve_supply_at_15degc
             name: Aanvoer bij 15 °C
             icon: mdi:thermometer-chevron-down

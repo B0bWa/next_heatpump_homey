@@ -43,11 +43,55 @@ ROOM_CORRECTION_LIMIT = 5.0        # max ± °C door binnencorrectie
 WIND_CORRECTION_LIMIT = 5.0        # max °C door windcorrectie
 HEATING_MODES = {"Heating", "Hot Water + Heating"}
 
+# Steunpunten van de stooklijn: (buitentemperatuur, instelling). −10 en 15 °C zijn
+# altijd in gebruik; de punten daartussen alleen als ze op een waarde > 0 staan.
+CURVE_POINTS = (
+    (-10.0, "curve_supply_at_minus10"),
+    (-5.0, "curve_supply_at_minus5"),
+    (0.0, "curve_supply_at_0"),
+    (5.0, "curve_supply_at_5"),
+    (10.0, "curve_supply_at_10"),
+    (15.0, "curve_supply_at_15"),
+)
+CURVE_FIXED_KEYS = {"curve_supply_at_minus10", "curve_supply_at_15"}
+
+
+def curve_points(settings) -> list[tuple[float, float]]:
+    """De steunpunten die in gebruik zijn, van koud naar warm."""
+    points = []
+    for temp, key in CURVE_POINTS:
+        value = float(settings.get(key) or 0)
+        if key in CURVE_FIXED_KEYS or value > 0:
+            points.append((temp, value))
+    return points
+
+
+def curve_value(points: list[tuple[float, float]], outdoor: float) -> tuple[float, float]:
+    """Aanvoer op de stooklijn bij deze buitentemperatuur, plus de helling ter plekke.
+
+    Tussen twee steunpunten een rechte lijn; buiten het eerste of laatste punt
+    wordt het buitenste stuk doorgetrokken (zoals de oude rechte lijn deed).
+    """
+    if outdoor <= points[1][0]:
+        (t0, s0), (t1, s1) = points[0], points[1]
+    elif outdoor >= points[-2][0]:
+        (t0, s0), (t1, s1) = points[-2], points[-1]
+    else:
+        i = next(k for k in range(1, len(points)) if outdoor <= points[k][0])
+        (t0, s0), (t1, s1) = points[i - 1], points[i]
+    slope = (s1 - s0) / (t1 - t0)
+    return s0 + slope * (outdoor - t0), slope
+
 DEFAULTS = {
     # stooklijn
     "curve_enabled": False,
     "curve_supply_at_minus10": 45,
     "curve_supply_at_15": 30,
+    # Extra steunpunten tussen −10 en 15 °C; 0 = niet gebruikt (rechte lijn tussen de buren)
+    "curve_supply_at_minus5": 0,
+    "curve_supply_at_0": 0,
+    "curve_supply_at_5": 0,
+    "curve_supply_at_10": 0,
     "curve_min": 25,
     "curve_max": 55,
     "wind_factor": 0.0,      # °C lagere 'gevoelde' buitentemp per 10 km/h wind
@@ -268,10 +312,8 @@ class Controls:
             forecast_corr = max(-5.0, min(5.0, (forecast - outdoor) * 0.5))
         effective = outdoor + forecast_corr - wind_corr
 
-        lo_t, hi_t = -10.0, 15.0
-        lo_s, hi_s = float(s.get("curve_supply_at_minus10")), float(s.get("curve_supply_at_15"))
-        slope = (hi_s - lo_s) / (hi_t - lo_t)
-        base = lo_s + slope * (effective - lo_t)
+        points = curve_points(s)
+        base, slope = curve_value(points, effective)
 
         room = self._room_temperature()
         room_corr = 0.0
@@ -294,6 +336,7 @@ class Controls:
             "room_temperature": room,
             "room_correction": round(room_corr, 1),
             "slope": round(slope, 2),
+            "curve_points": [[t, v] for t, v in points],
         }
 
     async def _run_curve(self, data: dict, now: datetime, info: dict) -> None:

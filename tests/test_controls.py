@@ -188,3 +188,38 @@ async def test_register_scan_and_compare(hass, fake_modbus, tmp_path, monkeypatc
     diffs = result["differences"]
     assert [d["register"] for d in diffs] == ["0x0309"]
     assert diffs[0]["after"] == 1234
+
+
+def test_curve_points_straight_line_by_default():
+    from custom_components.next_heatpump_homey.controls import DEFAULTS, curve_points, curve_value
+    pts = curve_points(DEFAULTS)
+    assert pts == [(-10.0, 45.0), (15.0, 30.0)]          # tussenpunten op 0 = niet gebruikt
+    assert curve_value(pts, 0.0) == (39.0, -0.6)          # zelfde als de oude rechte lijn
+    assert round(curve_value(pts, -15.0)[0], 1) == 48.0   # doorgetrokken buiten −10 °C
+    assert round(curve_value(pts, 20.0)[0], 1) == 27.0    # en buiten 15 °C
+
+
+def test_curve_points_with_extra_point():
+    from custom_components.next_heatpump_homey.controls import DEFAULTS, curve_points, curve_value
+    s = dict(DEFAULTS, curve_supply_at_0=41)              # knik: bij 0 °C 41 in plaats van 39
+    pts = curve_points(s)
+    assert pts == [(-10.0, 45.0), (0.0, 41.0), (15.0, 30.0)]
+    assert curve_value(pts, 0.0)[0] == 41.0
+    value, slope = curve_value(pts, -5.0)                 # halverwege 45 en 41
+    assert value == 43.0 and slope == -0.4
+    value, slope = curve_value(pts, 7.5)                  # halverwege 41 en 30
+    assert value == 35.5 and round(slope, 3) == -0.733
+    assert round(curve_value(pts, -12.0)[0], 1) == 45.8   # buitenste stuk doorgetrokken
+
+
+async def test_curve_point_entities(hass, fake_modbus):
+    realistic(fake_modbus)
+    entry, coordinator = await _setup(hass)
+    for obj in ("minus_5degc", "0degc", "plus_5degc", "plus_10degc"):
+        assert hass.states.get(f"number.next_homey_heating_curve_supply_at_{obj}").state == "0"
+    assert hass.states.get("number.next_homey_heating_curve_supply_at_10degc").state == "45"   # −10 °C bleef
+    await hass.services.async_call("number", "set_value", {
+        "entity_id": "number.next_homey_heating_curve_supply_at_0degc", "value": 41}, blocking=True)
+    info = coordinator.controls.calculate_curve({"Ambient Temp. T1": 0.0}, dt_util.now())
+    assert info["curve_value"] == 41.0
+    assert info["curve_points"] == [[-10.0, 45.0], [0.0, 41.0], [15.0, 30.0]]

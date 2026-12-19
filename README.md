@@ -103,10 +103,19 @@ daarvoor op *Off* gezet en bij uitschakelen teruggezet.
 | Instelling | Standaard |
 |---|---|
 | Aanvoer bij −10 °C / bij 15 °C (rechte lijn daartussen, ook daarbuiten doorgetrokken) | 45 / 30 °C |
+| Extra steunpunten bij −5, 0, 5 en 10 °C (0 = niet gebruikt) | 0 |
 | Minimum / maximum | 25 / 55 °C |
 | Windcorrectie: °C 'kouder' per 10 km/h wind (weer-entiteit in de opties) | 0 = uit |
 | Binnencorrectie: °C extra aanvoer per °C te koud binnen (thermostaat of sensor in de opties) | 0 = uit |
 | Gewenste binnentemperatuur | 20,5 °C |
+
+**Steunpunten.** Standaard is de stooklijn een rechte lijn tussen −10 en 15 °C. Zet je een tussenpunt op
+een waarde, dan loopt de lijn via dat punt: tussen twee punten recht, buiten −10 en 15 °C wordt het
+buitenste stuk doorgetrokken. Radiatoren hebben bij matige kou vaak relatief iets meer nodig dan een rechte
+lijn geeft; met een iets hoger punt bij 0 °C (bijv. 41 in plaats van 39) maak je daar een lichte knik.
+Het attribuut `curve_points` van `sensor.next_homey_heating_curve_setpoint` toont de punten die in gebruik zijn.
+Entiteiten: `number.next_homey_heating_curve_supply_at_minus_5degc`, `…_at_0degc`, `…_at_plus_5degc`
+en `…_at_plus_10degc` (let op: het punt bij −10 °C heet om historische redenen `…_at_10degc`).
 
 De buitentemperatuur (T1 van de pomp) wordt over 30 minuten gemiddeld, correcties zijn begrensd op ±5 °C,
 het setpoint is een heel getal en wordt hooguit eens per 10 minuten aangepast. Alleen actief in de modi

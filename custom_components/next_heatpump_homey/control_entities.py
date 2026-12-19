@@ -69,8 +69,11 @@ class ControlNumber(_ControlBase, NumberEntity):
     _attr_mode = NumberMode.BOX
     _attr_entity_category = EntityCategory.CONFIG
 
-    def __init__(self, coordinator, key, name, icon, unit, mn, mx, step, temperature=False):
+    def __init__(self, coordinator, key, name, icon, unit, mn, mx, step, temperature=False, object_id=None):
         super().__init__(coordinator, key, name, icon)
+        if object_id:
+            # Vaste entity_id: HA laat het minteken weg, waardoor "−5 °C" en "5 °C" anders botsen
+            self.entity_id = f"number.next_homey_{object_id}"
         self._attr_native_unit_of_measurement = unit
         self._attr_native_min_value = mn
         self._attr_native_max_value = mx
@@ -421,6 +424,14 @@ def control_numbers(coordinator):
     return extra + [
         ControlNumber(coordinator, "curve_supply_at_minus10", "Heating Curve Supply at -10°C",
                       "mdi:thermometer-chevron-up", "°C", 25, 60, 1, True),
+        ControlNumber(coordinator, "curve_supply_at_minus5", "Heating Curve Supply at Minus 5°C",
+                      "mdi:chart-line-variant", "°C", 0, 60, 1, True, "heating_curve_supply_at_minus_5degc"),
+        ControlNumber(coordinator, "curve_supply_at_0", "Heating Curve Supply at 0°C",
+                      "mdi:chart-line-variant", "°C", 0, 60, 1, True, "heating_curve_supply_at_0degc"),
+        ControlNumber(coordinator, "curve_supply_at_5", "Heating Curve Supply at Plus 5°C",
+                      "mdi:chart-line-variant", "°C", 0, 60, 1, True, "heating_curve_supply_at_plus_5degc"),
+        ControlNumber(coordinator, "curve_supply_at_10", "Heating Curve Supply at Plus 10°C",
+                      "mdi:chart-line-variant", "°C", 0, 60, 1, True, "heating_curve_supply_at_plus_10degc"),
         ControlNumber(coordinator, "curve_supply_at_15", "Heating Curve Supply at 15°C",
                       "mdi:thermometer-chevron-down", "°C", 20, 50, 1, True),
         ControlNumber(coordinator, "curve_min", "Heating Curve Minimum", "mdi:arrow-collapse-down",
