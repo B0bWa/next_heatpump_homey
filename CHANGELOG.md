@@ -1,5 +1,11 @@
 # Wijzigingen
 
+## 0.10.1 — 21-12-2026
+
+- Gezondheidscheck: bij een vastgelopen *Vermogen (pomp zelf)* nu de tip dat de pomp deze waarde alleen bijwerkt
+  als het TFT-display is aangesloten.
+- README: uitleg over de vermogensregisters van de pomp en het TFT-display.
+
 ## 0.10.0 — 19-12-2026
 
 - **Stooklijn met steunpunten**: naast −10 en 15 °C nu optionele punten bij −5, 0, 5 en 10 °C

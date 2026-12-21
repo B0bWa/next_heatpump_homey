@@ -74,6 +74,14 @@ Blokken die jouw unit/firmware niet kent, worden na één poging onthouden en ov
 | `SCOP (EN 14825)` | COP per buitentemperatuurklasse, gewogen volgens EN 14825 (gemiddeld klimaat). Vergelijkbaar met het energielabel. Attribuut `scop_bins` toont de klassen. |
 | `Defrost Count / Defrosts Today / Defrost Time` | Aantal ontdooicycli en totale ontdooitijd. |
 
+> **Let op: TFT-display nodig voor het vermogen van de pomp.** De pomp werkt *Unit Input Power*, *Unit Input
+> Current* en *Unit Input Voltage* (0x005A–0x005C) alleen bij zolang het TFT-display is aangesloten. Zonder
+> display (bijvoorbeeld met de gateway op de displaypoort) blijven ze op hun laatste waarde staan, op welke
+> poort je ook leest. Gezien bij firmware 4.25 (protocol V1.30) en bij een nieuwere versie. Lees dan via de
+> andere RS485-poort met het display aan, of stel een externe kWh-meter in; de gezondheidscheck waarschuwt als
+> de waarde vastloopt. *AC Input Voltage/Current* (0x0044/0x0045) lopen wel altijd mee, maar zijn te grof
+> (hele ampères, spanning na de gelijkrichter) om er een betrouwbaar vermogen van te maken.
+
 **Rekenwijze.** Warmte = debiet × cp × (T7 − T6), met cp = 4,186 (water) of 3,85 als P254 op
 antivries staat. Periode-COP's zijn *energiegewogen* (totale netto warmte ÷ totale stroom in die
 periode), inclusief stand-by en ontdooien: het eerlijke systeemrendement. Als de compressor stilstaat
