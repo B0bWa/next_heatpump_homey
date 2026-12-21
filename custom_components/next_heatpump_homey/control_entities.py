@@ -438,6 +438,8 @@ def control_numbers(coordinator):
                       "°C", 20, 50, 1, True),
         ControlNumber(coordinator, "curve_max", "Heating Curve Maximum", "mdi:arrow-collapse-up",
                       "°C", 25, 60, 1, True),
+        ControlNumber(coordinator, "curve_outdoor_avg_h", "Heating Curve Outdoor Averaging", "mdi:timer-sand",
+                      "h", 0.5, 6, 0.5),
         ControlNumber(coordinator, "wind_factor", "Heating Curve Wind Correction", "mdi:weather-windy",
                       "°C per 10 km/h", 0, 2, 0.1),
         ControlNumber(coordinator, "room_factor", "Heating Curve Room Correction", "mdi:home-thermometer",

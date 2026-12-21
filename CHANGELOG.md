@@ -1,5 +1,11 @@
 # Wijzigingen
 
+## 0.11.0 — 21-12-2026
+
+- **Traagheid van de stooklijn** (*Heating Curve Outdoor Averaging*, 0,5–6 uur): de buitentemperatuur wordt
+  over die tijd gemiddeld. Standaard 0,5 uur, precies zoals voorheen.
+- Attribuut `outdoor_avg_hours` op *Heating Curve Setpoint*; dashboard: de instelling onder de stooklijn.
+
 ## 0.10.1 — 21-12-2026
 
 - Gezondheidscheck: bij een vastgelopen *Vermogen (pomp zelf)* nu de tip dat de pomp deze waarde alleen bijwerkt

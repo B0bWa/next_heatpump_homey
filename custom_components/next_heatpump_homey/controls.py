@@ -38,7 +38,19 @@ REG_ON_OFF = 0x0305
 
 SETPOINT_RANGE = (20, 60)          # bereik van 0x0301
 CURVE_MIN_WRITE_INTERVAL = 600     # s tussen twee setpoint-wijzigingen
-OUTDOOR_AVG_SECONDS = 1800         # buitentemperatuur middelen over 30 min
+OUTDOOR_AVG_SECONDS = 1800         # standaard: buitentemperatuur middelen over 30 min
+OUTDOOR_AVG_MAX_H = 6.0
+
+
+def outdoor_window_seconds(settings) -> float:
+    """Over hoeveel seconden de stooklijn de buitentemperatuur middelt (instelling 'traagheid')."""
+    try:
+        hours = float(settings.get("curve_outdoor_avg_h") or 0)
+    except (TypeError, ValueError):
+        hours = 0
+    if hours <= 0:
+        return OUTDOOR_AVG_SECONDS
+    return min(hours, OUTDOOR_AVG_MAX_H) * 3600
 ROOM_CORRECTION_LIMIT = 5.0        # max ± °C door binnencorrectie
 WIND_CORRECTION_LIMIT = 5.0        # max °C door windcorrectie
 HEATING_MODES = {"Heating", "Hot Water + Heating"}
@@ -93,6 +105,7 @@ DEFAULTS = {
     "curve_supply_at_5": 0,
     "curve_supply_at_10": 0,
     "curve_min": 25,
+    "curve_outdoor_avg_h": 0.5,   # traagheid: buitentemperatuur middelen over zoveel uur (0,5 = zoals vroeger)
     "curve_max": 55,
     "wind_factor": 0.0,      # °C lagere 'gevoelde' buitentemp per 10 km/h wind
     "room_factor": 0.0,      # °C hogere aanvoer per °C dat het binnen te koud is
@@ -294,7 +307,8 @@ class Controls:
         ts = now.timestamp()
         if ambient is not None:
             self._outdoor.append((ts, float(ambient)))
-        while self._outdoor and self._outdoor[0][0] < ts - OUTDOOR_AVG_SECONDS:
+        window = outdoor_window_seconds(s)
+        while self._outdoor and self._outdoor[0][0] < ts - window:
             self._outdoor.popleft()
         if not self._outdoor:
             return {"setpoint": None, "reason": "geen buitentemperatuur"}
@@ -327,6 +341,7 @@ class Controls:
         return {
             "setpoint": setpoint,
             "outdoor_avg": round(outdoor, 1),
+            "outdoor_avg_hours": round(outdoor_window_seconds(s) / 3600, 1),
             "wind_kmh": round(wind, 1) if wind is not None else None,
             "wind_correction": round(wind_corr, 1),
             "outdoor_effective": round(effective, 1),

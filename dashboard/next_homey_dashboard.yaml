@@ -238,6 +238,9 @@ views:
           - entity: number.next_homey_heating_curve_maximum
             name: Maximum
             icon: mdi:arrow-collapse-up
+          - entity: number.next_homey_heating_curve_outdoor_averaging
+            name: Traagheid buitentemperatuur (uur, 0,5 = standaard)
+            icon: mdi:timer-sand
           - type: section
             label: Correcties (0 = uit)
           - entity: number.next_homey_heating_curve_wind_correction

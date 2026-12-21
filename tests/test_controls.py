@@ -223,3 +223,30 @@ async def test_curve_point_entities(hass, fake_modbus):
     info = coordinator.controls.calculate_curve({"Ambient Temp. T1": 0.0}, dt_util.now())
     assert info["curve_value"] == 41.0
     assert info["curve_points"] == [[-10.0, 45.0], [0.0, 41.0], [15.0, 30.0]]
+
+
+def test_outdoor_window_setting():
+    from custom_components.next_heatpump_homey.controls import DEFAULTS, outdoor_window_seconds
+    assert outdoor_window_seconds(DEFAULTS) == 1800                       # standaard ongewijzigd
+    assert outdoor_window_seconds({"curve_outdoor_avg_h": 1.5}) == 5400
+    assert outdoor_window_seconds({"curve_outdoor_avg_h": 10}) == 6 * 3600  # begrensd
+    assert outdoor_window_seconds({"curve_outdoor_avg_h": 0}) == 1800
+
+
+async def test_outdoor_averaging_longer_window(hass, fake_modbus):
+    from datetime import timedelta
+    realistic(fake_modbus)
+    entry, coordinator = await _setup(hass)
+    ctl = coordinator.controls
+    t0 = dt_util.now()
+    ctl._outdoor.clear()
+    ctl.calculate_curve({"Ambient Temp. T1": 0.0}, t0)
+    ctl.calculate_curve({"Ambient Temp. T1": 10.0}, t0 + timedelta(minutes=50))
+    assert ctl.calculate_curve({"Ambient Temp. T1": 10.0}, t0 + timedelta(minutes=60))["outdoor_avg"] == 10.0  # 30 min: 0 °C is weg
+    await hass.services.async_call("number", "set_value", {
+        "entity_id": "number.next_homey_heating_curve_outdoor_averaging", "value": 1.5}, blocking=True)
+    ctl._outdoor.clear()
+    ctl.calculate_curve({"Ambient Temp. T1": 0.0}, t0)
+    ctl.calculate_curve({"Ambient Temp. T1": 10.0}, t0 + timedelta(minutes=50))
+    info = ctl.calculate_curve({"Ambient Temp. T1": 10.0}, t0 + timedelta(minutes=60))
+    assert round(info["outdoor_avg"], 1) == 6.7 and info["outdoor_avg_hours"] == 1.5   # 1,5 uur: 0 °C telt mee

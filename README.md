@@ -112,10 +112,16 @@ daarvoor op *Off* gezet en bij uitschakelen teruggezet.
 |---|---|
 | Aanvoer bij −10 °C / bij 15 °C (rechte lijn daartussen, ook daarbuiten doorgetrokken) | 45 / 30 °C |
 | Extra steunpunten bij −5, 0, 5 en 10 °C (0 = niet gebruikt) | 0 |
+| Traagheid: buitentemperatuur middelen over (0,5–6 uur) | 0,5 uur |
 | Minimum / maximum | 25 / 55 °C |
 | Windcorrectie: °C 'kouder' per 10 km/h wind (weer-entiteit in de opties) | 0 = uit |
 | Binnencorrectie: °C extra aanvoer per °C te koud binnen (thermostaat of sensor in de opties) | 0 = uit |
 | Gewenste binnentemperatuur | 20,5 °C |
+
+**Traagheid.** Standaard middelt de stooklijn de buitentemperatuur over een half uur. Bij radiatoren en een
+huis dat langzaam afkoelt geeft 1,5–3 uur een rustiger aanvoer: een koude windvlaag of een zonnig uur laat het
+setpoint dan niet meteen meebewegen. Na een herstart begint het gemiddelde opnieuw. Het attribuut
+`outdoor_avg_hours` toont de ingestelde tijd.
 
 **Steunpunten.** Standaard is de stooklijn een rechte lijn tussen −10 en 15 °C. Zet je een tussenpunt op
 een waarde, dan loopt de lijn via dat punt: tussen twee punten recht, buiten −10 en 15 °C wordt het
