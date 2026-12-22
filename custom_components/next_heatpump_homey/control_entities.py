@@ -259,6 +259,28 @@ class DiagCounterSensor(_ControlBase, SensorEntity):
         return diag.connection_pct()
 
 
+class ProcessSchemaSensor(_ControlBase, SensorEntity):
+    """Alle waarden voor de kaart custom:next-homey-schema-card (attribuut 'values')."""
+    _unrecorded_attributes = frozenset({"values"})   # niet elke poll in de database
+
+    @property
+    def available(self) -> bool:
+        return self.coordinator.data is not None
+
+    def _values(self) -> dict:
+        from .schema import schema_values  # noqa: PLC0415
+        return schema_values(self.coordinator.data, self.coordinator.controls)
+
+    @property
+    def native_value(self):
+        from .schema import schema_state  # noqa: PLC0415
+        return schema_state(self._values())
+
+    @property
+    def extra_state_attributes(self):
+        return {"values": self._values()}
+
+
 class LastReportSensor(_ControlBase, SensorEntity):
     """Fase 5: het laatste prestatierapport (tekst in het attribuut 'markdown')."""
     _attr_device_class = SensorDeviceClass.TIMESTAMP
@@ -492,6 +514,7 @@ def control_sensors(coordinator):
         DiagCounterSensor(coordinator, "Connection Quality", "Connection Quality", "mdi:lan-check",
                           "%", SensorStateClass.MEASUREMENT, diagnostic=True),
         LastReportSensor(coordinator, "last_report", "Last Report", "mdi:file-chart-outline"),
+        ProcessSchemaSensor(coordinator, "process_schema", "Process Schema", "mdi:sitemap-outline"),
         LearningSensor(coordinator, "forecast", "Weather Forecast Minimum 24h", "mdi:weather-partly-snowy",
                        "°C", SensorDeviceClass.TEMPERATURE, SensorStateClass.MEASUREMENT),
         LearningSensor(coordinator, "weather_advice", "Weather Advice", "mdi:weather-cloudy-clock"),

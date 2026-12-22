@@ -1,6 +1,10 @@
 """Next Heatpump R290 — Homey-port (uitgebreide variant van Next_heatpump)."""
 from __future__ import annotations
 
+import json
+import logging
+from pathlib import Path
+
 from homeassistant.components import persistent_notification
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST, CONF_PORT, CONF_SCAN_INTERVAL, Platform
@@ -37,6 +41,8 @@ from .tuya import (
     CONF_CONNECTION, CONNECTION_TUYA, CONF_DEVICE_ID, CONF_LOCAL_KEY, CONF_PROTOCOL, TuyaCoordinator,
 )
 
+_LOGGER = logging.getLogger(__name__)
+
 PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR, Platform.NUMBER, Platform.SWITCH, Platform.SELECT, Platform.CLIMATE, Platform.TIME]
 
 CONF_SLAVE = "slave"
@@ -63,6 +69,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     else:
         coordinator = _modbus_coordinator(hass, entry)
     await _async_finish_setup(hass, entry, coordinator)
+    await _async_register_frontend(hass)
     return True
 
 
@@ -79,6 +86,25 @@ def _modbus_coordinator(hass: HomeAssistant, entry: ConfigEntry) -> NextCoordina
         ext_power_entity=entry.options.get(CONF_EXT_POWER),
         ext_energy_entity=entry.options.get(CONF_EXT_ENERGY),
     )
+
+
+SCHEMA_JS_URL = "/next_heatpump_homey/next-homey-schema.js"
+
+
+async def _async_register_frontend(hass: HomeAssistant) -> None:
+    """Kaart custom:next-homey-schema-card beschikbaar maken (eenmalig)."""
+    if hass.data.get(f"{DOMAIN}_frontend") or getattr(hass, "http", None) is None:
+        return
+    hass.data[f"{DOMAIN}_frontend"] = True
+    try:
+        from homeassistant.components.frontend import add_extra_js_url  # noqa: PLC0415
+        from homeassistant.components.http import StaticPathConfig  # noqa: PLC0415
+        path = Path(__file__).parent / "frontend" / "next-homey-schema.js"
+        await hass.http.async_register_static_paths([StaticPathConfig(SCHEMA_JS_URL, str(path), False)])
+        version = json.loads((Path(__file__).parent / "manifest.json").read_text(encoding="utf-8"))["version"]
+        add_extra_js_url(hass, f"{SCHEMA_JS_URL}?v={version}")
+    except Exception as err:  # noqa: BLE001 — kaart is extra; integratie werkt ook zonder
+        _LOGGER.warning("Kaart voor het processchema niet geregistreerd: %s", err)
 
 
 async def _async_finish_setup(hass: HomeAssistant, entry: ConfigEntry, coordinator) -> None:

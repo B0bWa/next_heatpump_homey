@@ -59,6 +59,24 @@ Alles van Next_heatpump, plus:
 
 Blokken die jouw unit/firmware niet kent, worden na één poging onthouden en overgeslagen.
 
+## Processchema
+
+Sinds 0.12 levert de integratie een eigen dashboardkaart mee: `custom:next-homey-schema-card`. Die toont de
+koudemiddelkring (verdamper, compressor, economizer/EVI, condensor, expansieventiel), het verwarmingscircuit met
+pomp, bijverwarming en woning, de kerncijfers, de energiebalans (omgevingswarmte + stroom = warmte), de stooklijn
+met het werkpunt en de bedrijfsstatus. Leidingen bewegen als de compressor of de waterpomp draait.
+
+De kaart wordt automatisch geladen; na een update van de integratie eenmaal de browser verversen. Gebruik:
+
+```yaml
+type: custom:next-homey-schema-card
+entity: sensor.next_homey_process_schema   # standaard, mag weg
+```
+
+In `dashboard/next_homey_dashboard.yaml` staat hij op het tabblad **Schema** (paneelweergave). De waarden komen
+uit `sensor.next_homey_process_schema` (attribuut `values`, niet in de database). De webapp gebruikt hetzelfde
+schema op zijn tabblad Schema.
+
 ## Fase 2 — COP en energie
 
 | Entiteit | Wat |

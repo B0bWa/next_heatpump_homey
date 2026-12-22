@@ -1,5 +1,14 @@
 # Wijzigingen
 
+## 0.12.0 — 22-12-2026
+
+- **Processchema**: nieuwe dashboardkaart `custom:next-homey-schema-card`, meegeleverd en automatisch geladen.
+  Koudemiddelkring, verwarmingscircuit en woning, kerncijfers, energiebalans, stooklijn met werkpunt en
+  bedrijfsstatus; volgt het HA-thema (licht/donker).
+- Nieuwe sensor *Process Schema* (`sensor.next_homey_process_schema`) met alle waarden voor de kaart in het
+  attribuut `values` (niet in de database).
+- Dashboard: tabblad **Schema**.
+
 ## 0.11.0 — 21-12-2026
 
 - **Traagheid van de stooklijn** (*Heating Curve Outdoor Averaging*, 0,5–6 uur): de buitentemperatuur wordt

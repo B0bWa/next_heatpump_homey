@@ -1,7 +1,8 @@
 # Dashboard voor Next Heatpump (Homey-port)
 # Gebruik: Instellingen → Dashboards → Dashboard toevoegen → "Nieuw dashboard vanaf nul"
 # → open het → ⋮ → Bewerken → ⋮ → Ruwe configuratie-editor → alles vervangen door dit bestand.
-# Alleen standaardkaarten van Home Assistant; geen extra HACS-kaarten nodig.
+# Alleen standaardkaarten van Home Assistant, plus de kaart custom:next-homey-schema-card op het tabblad
+# Schema. Die kaart levert de integratie zelf mee (vanaf 0.12); geen HACS-kaart nodig.
 
 title: Warmtepomp (Homey)
 views:
@@ -161,6 +162,17 @@ views:
           - entity: sensor.next_homey_spf_season
             name: Seizoen
             icon: mdi:chart-line
+
+  # ─────────────────────────────────────────────────────────────
+  # SCHEMA — processchema (kaart uit de integratie, alleen uitlezen)
+  # ─────────────────────────────────────────────────────────────
+  - title: Schema
+    path: schema
+    icon: mdi:sitemap-outline
+    panel: true
+    cards:
+      - type: custom:next-homey-schema-card
+        entity: sensor.next_homey_process_schema
 
   # ─────────────────────────────────────────────────────────────
   # BEDIENING — alles wat je kunt instellen
