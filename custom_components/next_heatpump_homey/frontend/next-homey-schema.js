@@ -4,7 +4,7 @@
  * Krijgt de platte dict uit schema.py (attribuut "values" van sensor.next_homey_process_schema).
  */
 (() => {
-  const VERSION = "1.0.0";
+  const VERSION = "1.0.1";
 
   const CSS = `
   .nh { --nh-fg: var(--primary-text-color, var(--text, #17212b));
@@ -114,7 +114,7 @@
       ${card("var(--nh-hot)", "Compressor", `${f(v.comp_hz)}<small> Hz</small>`, `doel ${f(v.comp_target, 0, " Hz")} · ${f(v.phase_a, 1, " A")}`, pct(v.comp_hz, 90))}
       ${card("var(--nh-two)", "Debiet", `${f(v.flow, 0)}<small> L/min</small>`, `ΔT ${f(v.dt, 1, " K")} · pomp ${f(v.pump_pwm, 0, "%")}`, pct(v.pump_pwm, 100))}
       ${card("var(--nh-sup)", "Aanvoer / retour", `${f(v.t7, 0, "°")} <small>/</small> ${f(v.t6, 0, "°")}`, `setpoint ${f(v.set_heating, 0, " °C")}${v.curve_enabled ? ` · stooklijn ${f(v.curve_setpoint, 0, "°")}` : ""}`)}
-      ${card("var(--nh-suc)", "Buiten", `${f(v.t1, 0)}<small> °C</small>`, `ventilator ${f(v.fan, 0)} · batterij ${f(v.t2, 0, " °C")}`)}
+      ${card("var(--nh-suc)", "Buiten", `${f(v.t1, 0)}<small> °C</small>`, `ventilator ${f(v.fan, 0)} · verdamper ${f(v.t2, 0, " °C")}`)}
       ${card("var(--nh-evi)", "Woonkamer", roomBig, isNum(v.room_target) ? `doel ${f(v.room_target, 1, " °C")} · ${esc(v.adaptive_mode || "adaptief uit")}` : "geen kamervoeler")}
     </div>`;
   }
@@ -193,7 +193,7 @@
         ${[112, 124, 136, 148, 160].map((x) => `<line x1="${x}" y1="200" x2="${x}" y2="246" stroke="var(--nh-two)" stroke-width="2"/>`).join("")}
         <text x="105" y="270" font-size="12" text-anchor="middle">Ventilator <tspan font-weight="700">${f(v.fan)}</tspan></text>
         <text x="105" y="287" font-size="12" text-anchor="middle" class="mut">buiten T1 ${f(v.t1, 0, "°")}</text>
-        <text x="105" y="303" font-size="12" text-anchor="middle" class="mut">batterij T2 ${f(v.t2, 0, "°")}</text>
+        <text x="105" y="303" font-size="12" text-anchor="middle" class="mut">verdamper T2 ${f(v.t2, 0, "°")}</text>
         <text x="105" y="325" font-size="12" text-anchor="middle" font-weight="700" fill="${v.defrost ? "var(--nh-warn)" : "var(--nh-muted)"}" style="fill:${v.defrost ? "var(--nh-warn)" : "var(--nh-muted)"}">${v.defrost ? "Ontdooien" : `ontdooid vandaag ${f(v.defrosts_today)}×`}</text>
       </g>
 

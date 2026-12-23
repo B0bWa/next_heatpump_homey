@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 0.12.1 — 23-12-2026
+
+- Processchema: T2 heet nu "verdamper" in plaats van "batterij".
+
 ## 0.12.0 — 22-12-2026
 
 - **Processchema**: nieuwe dashboardkaart `custom:next-homey-schema-card`, meegeleverd en automatisch geladen.
