@@ -1,5 +1,11 @@
 # Wijzigingen
 
+## 0.12.2 — 23-12-2026
+
+- Gezondheidscheck: waarschuwt nu ook als *Stroom/Spanning (pomp zelf)*, *Fasestroom compressor* en
+  *AC-ingangsstroom/-spanning* vastlopen terwijl de compressor draait, met de tip over het TFT-display.
+  Ook deze waarden werkt de pomp zonder display niet bij.
+
 ## 0.12.1 — 23-12-2026
 
 - Processchema: T2 heet nu "verdamper" in plaats van "batterij".

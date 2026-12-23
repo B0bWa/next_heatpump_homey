@@ -97,7 +97,8 @@ schema op zijn tabblad Schema.
 > display (bijvoorbeeld met de gateway op de displaypoort) blijven ze op hun laatste waarde staan, op welke
 > poort je ook leest. Gezien bij firmware 4.25 (protocol V1.30) en bij een nieuwere versie. Lees dan via de
 > andere RS485-poort met het display aan, of stel een externe kWh-meter in; de gezondheidscheck waarschuwt als
-> de waarde vastloopt. *AC Input Voltage/Current* (0x0044/0x0045) lopen wel altijd mee, maar zijn te grof
+> een van deze waarden vastloopt (ook *Compressor Phase Current* en *AC Input Voltage/Current*, die zonder
+> display evenmin worden bijgewerkt). *AC Input Voltage/Current* (0x0044/0x0045) lopen wel altijd mee, maar zijn te grof
 > (hele ampères, spanning na de gelijkrichter) om er een betrouwbaar vermogen van te maken.
 
 **Rekenwijze.** Warmte = debiet × cp × (T7 − T6), met cp = 4,186 (water) of 3,85 als P254 op

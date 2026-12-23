@@ -53,7 +53,16 @@ STUCK_KEYS = [
     ("Water Outlet Temp. T7", "Aanvoertemperatuur (T7)", 8),
     ("Unit Input Power", "Vermogen (pomp zelf)", 3),
     ("Exhaust Temp. T5", "Persgastemperatuur (T5)", 6),
+    # Deze werkt de pomp alleen bij als het TFT-display is aangesloten (zie DISPLAY_KEYS)
+    ("Unit Input Current", "Stroom (pomp zelf)", 3),
+    ("Unit Input Voltage", "Spanning (pomp zelf)", 12),
+    ("Compressor Phase Current", "Fasestroom compressor", 3),
+    ("AC Input Current", "AC-ingangsstroom", 3),
+    ("AC Input Voltage", "AC-ingangsspanning", 12),
 ]
+# Waarden die zonder aangesloten TFT-display blijven staan (firmware 4.25 en nieuwer)
+DISPLAY_KEYS = {"Unit Input Power", "Unit Input Current", "Unit Input Voltage",
+                "Compressor Phase Current", "AC Input Current", "AC Input Voltage"}
 AMBIENT_STUCK_H = 24          # buitentemperatuur: ongeacht compressor
 SENTINEL_KEYS = [
     ("Ambient Temp. T1", "Buitentemperatuur (T1)"),
@@ -228,11 +237,13 @@ class Diagnostics:
                         continue
                 self._since.setdefault(f"stuck:{key}", prev[1])
                 msg = f"{name} staat al {round((ts - prev[1]) / 3600)} uur op {value}, terwijl de compressor draaide"
-                if key == "Unit Input Power":
-                    # Gezien bij firmware 4.25 en nieuwer: de pomp werkt Unit Input
-                    # power/stroom/spanning alleen bij als het TFT-display aan staat.
+                if key in DISPLAY_KEYS:
+                    # Gezien bij firmware 4.25 en nieuwer: de pomp werkt deze elektrische
+                    # waarden alleen bij als het TFT-display is aangesloten.
                     msg += (". Staat het TFT-display uit? De pomp werkt deze waarde alleen bij als het display "
-                            "is aangesloten; anders een externe kWh-meter instellen")
+                            "is aangesloten; tot dan is hij niet betrouwbaar")
+                    if key == "Unit Input Power":
+                        msg += " (voor de COP: een externe kWh-meter instellen)"
                 add(f"stuck:{key}", "warning", msg)
         amb = data.get("Ambient Temp. T1")
         if amb is not None:

@@ -135,3 +135,19 @@ async def test_integration_report_service(hass, fake_modbus, tmp_path, monkeypat
     state = hass.states.get("sensor.next_homey_last_report")
     assert state.state not in ("unknown", "unavailable")
     assert "## Warmtepomp" in state.attributes["markdown"]
+
+
+async def test_stuck_display_values(hass, clock):
+    """Zonder TFT-display blijven fasestroom en AC-ingang staan: waarschuwen met de tip."""
+    diag = make(hass)
+    frozen = {"Compressor Phase Current": 6.8, "AC Input Current": 4.0, "AC Input Voltage": 303}
+    out = run(diag, clock, lambda: heating(freq=40 + int(clock.now.minute / 10), **frozen), timedelta(hours=3, minutes=5))
+    issues = {i["code"]: i["message"] for i in out["Health Issues"]}
+    assert "stuck:Compressor Phase Current" in issues and "TFT-display" in issues["stuck:Compressor Phase Current"]
+    assert "stuck:AC Input Current" in issues
+    assert "stuck:AC Input Voltage" not in issues                      # spanning pas na 12 uur
+    out = run(diag, clock, lambda: heating(freq=40 + int(clock.now.minute / 10), **frozen), timedelta(hours=9))
+    assert "stuck:AC Input Voltage" in [i["code"] for i in out["Health Issues"]]
+    # waarde beweegt weer (display aan) → weg
+    out = run(diag, clock, lambda: heating(**dict(frozen, **{"Compressor Phase Current": 3.5})), timedelta(minutes=1))
+    assert "stuck:Compressor Phase Current" not in [i["code"] for i in out["Health Issues"]]
