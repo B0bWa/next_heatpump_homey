@@ -1,7 +1,6 @@
 """Next Heatpump R290 — Homey-port (uitgebreide variant van Next_heatpump)."""
 from __future__ import annotations
 
-import json
 import logging
 from pathlib import Path
 
@@ -101,7 +100,8 @@ async def _async_register_frontend(hass: HomeAssistant) -> None:
         from homeassistant.components.http import StaticPathConfig  # noqa: PLC0415
         path = Path(__file__).parent / "frontend" / "next-homey-schema.js"
         await hass.http.async_register_static_paths([StaticPathConfig(SCHEMA_JS_URL, str(path), False)])
-        version = json.loads((Path(__file__).parent / "manifest.json").read_text(encoding="utf-8"))["version"]
+        from homeassistant.loader import async_get_integration  # noqa: PLC0415
+        version = (await async_get_integration(hass, DOMAIN)).version   # al ingelezen, geen bestandstoegang
         add_extra_js_url(hass, f"{SCHEMA_JS_URL}?v={version}")
     except Exception as err:  # noqa: BLE001 — kaart is extra; integratie werkt ook zonder
         _LOGGER.warning("Kaart voor het processchema niet geregistreerd: %s", err)

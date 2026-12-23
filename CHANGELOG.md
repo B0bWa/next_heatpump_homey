@@ -1,5 +1,10 @@
 # Wijzigingen
 
+## 0.12.3 — 23-12-2026
+
+- Waarschuwing "Detected blocking call to read_text … manifest.json" opgelost: het versienummer voor de
+  schemakaart komt nu uit de al ingelezen integratiegegevens in plaats van uit het bestand.
+
 ## 0.12.2 — 23-12-2026
 
 - Gezondheidscheck: waarschuwt nu ook als *Stroom/Spanning (pomp zelf)*, *Fasestroom compressor* en
