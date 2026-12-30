@@ -151,3 +151,20 @@ async def test_stuck_display_values(hass, clock):
     # waarde beweegt weer (display aan) → weg
     out = run(diag, clock, lambda: heating(**dict(frozen, **{"Compressor Phase Current": 3.5})), timedelta(minutes=1))
     assert "stuck:Compressor Phase Current" not in [i["code"] for i in out["Health Issues"]]
+
+
+async def test_stuck_display_values_muted_with_external_meter(hass, clock):
+    """Met een externe kWh-meter doen de elektrische waarden van de pomp er niet toe."""
+    diag = make(hass)
+    frozen = {"Unit Input Power": 0.15, "Unit Input Current": 0.64, "Unit Input Voltage": 234,
+              "Compressor Phase Current": 6.8, "AC Input Current": 4.0, "AC Input Voltage": 303}
+    keys = {f"stuck:{k}" for k in frozen}
+    # Eerst zonder externe meter: alles wordt gemeld
+    out = run(diag, clock, lambda: heating(freq=40 + int(clock.now.minute / 10), **frozen), timedelta(hours=13))
+    assert keys <= {i["code"] for i in out["Health Issues"]}
+    # Externe meter ingesteld: deze meldingen vervallen, andere vastlopers blijven gemeld
+    diag.coordinator.ext_power_entity = "sensor.ext"
+    out = run(diag, clock, lambda: heating(freq=40 + int(clock.now.minute / 10), **frozen), timedelta(minutes=5))
+    codes = {i["code"] for i in out["Health Issues"]}
+    assert not keys & codes
+    assert "stuck:Water Outlet Temp. T7" in codes

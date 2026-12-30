@@ -15,10 +15,11 @@ korte uitschieters (opstarten, ontdooien) geen loos alarm geven:
 * externe kWh-meter of binnentemperatuur niet beschikbaar
 * interne vermogensmeting wijkt sterk af van de externe meter
 
-Is er een externe kWh-meter ingesteld, dan rekent alles met die meter en is
-het vermogensregister van de pomp (Unit Input Power) alleen nog ter info. Een
-vastgelopen interne meting geeft dan geen waarschuwing meer, en wordt ook niet
-met de externe meter vergeleken.
+Is er een externe kWh-meter ingesteld, dan rekent alles met die meter en zijn
+de eigen elektrische waarden van de pomp (DISPLAY_KEYS: vermogen, stroom,
+spanning, fasestroom, AC-ingang) alleen nog ter info. Lopen die vast, dan geeft
+dat geen waarschuwing; een vastgelopen vermogen wordt ook niet met de externe
+meter vergeleken.
 * veel mislukte uitlezingen (verbinding)
 
 Prestatierapport (wekelijks en via de actie generate_report)
@@ -230,11 +231,11 @@ class Diagnostics:
             if comp - prev[2] >= hours * 3600:
                 if key == "Unit Input Power":
                     internal_stuck = True
-                    if ext_power:
-                        # Er wordt met de externe meter gerekend: de interne
-                        # meting doet er niet toe, dus geen waarschuwing.
-                        self._since.pop(f"stuck:{key}", None)
-                        continue
+                if ext_power and key in DISPLAY_KEYS:
+                    # Er wordt met de externe meter gerekend: de elektrische
+                    # waarden van de pomp zelf doen er niet toe, dus geen waarschuwing.
+                    self._since.pop(f"stuck:{key}", None)
+                    continue
                 self._since.setdefault(f"stuck:{key}", prev[1])
                 msg = f"{name} staat al {round((ts - prev[1]) / 3600)} uur op {value}, terwijl de compressor draaide"
                 if key in DISPLAY_KEYS:

@@ -96,8 +96,8 @@ schema op zijn tabblad Schema.
 > Current* en *Unit Input Voltage* (0x005A–0x005C) alleen bij zolang het TFT-display is aangesloten. Zonder
 > display (bijvoorbeeld met de gateway op de displaypoort) blijven ze op hun laatste waarde staan, op welke
 > poort je ook leest. Gezien bij firmware 4.25 (protocol V1.30) en bij een nieuwere versie. Lees dan via de
-> andere RS485-poort met het display aan, of stel een externe kWh-meter in; de gezondheidscheck waarschuwt als
-> een van deze waarden vastloopt (ook *Compressor Phase Current* en *AC Input Voltage/Current*, die zonder
+> andere RS485-poort met het display aan, of stel een externe kWh-meter in. Zonder externe meter waarschuwt de
+> gezondheidscheck als een van deze waarden vastloopt (ook *Compressor Phase Current* en *AC Input Voltage/Current*, die zonder
 > display evenmin worden bijgewerkt). *AC Input Voltage/Current* (0x0044/0x0045) lopen wel altijd mee, maar zijn te grof
 > (hele ampères, spanning na de gelijkrichter) om er een betrouwbaar vermogen van te maken.
 

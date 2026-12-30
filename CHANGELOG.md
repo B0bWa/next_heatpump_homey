@@ -1,5 +1,11 @@
 # Wijzigingen
 
+## 0.12.4 — 30-12-2026
+
+- Gezondheidscheck: met een externe kWh-meter geen waarschuwing meer als *Stroom/Spanning (pomp zelf)*,
+  *Fasestroom compressor* of *AC-ingangsstroom/-spanning* vastloopt. Dat gold al voor *Vermogen (pomp zelf)*,
+  maar niet voor de waarden die er in 0.12.2 bij kwamen.
+
 ## 0.12.3 — 23-12-2026
 
 - Waarschuwing "Detected blocking call to read_text … manifest.json" opgelost: het versienummer voor de
