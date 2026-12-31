@@ -36,6 +36,7 @@ def test_frontend_file_present():
     js = Path(__file__).parents[1] / "custom_components/next_heatpump_homey/frontend/next-homey-schema.js"
     text = js.read_text(encoding="utf-8")
     assert "next-homey-schema-card" in text and "NextHomeySchema" in text
+    assert 'f(v.fan, 0, " Hz")' in text and "FAN_RPM_PER_HZ = 15" in text
 
 
 async def test_schema_sensor(hass, fake_modbus):

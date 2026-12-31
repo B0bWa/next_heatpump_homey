@@ -1,5 +1,10 @@
 # Wijzigingen
 
+## 0.12.5 — 31-12-2026
+
+- Processchema: ventilator nu met eenheid, in Hz zoals de pomp het meldt, met het berekende toerental
+  (Hz × 15, zie P66) eronder.
+
 ## 0.12.4 — 30-12-2026
 
 - Gezondheidscheck: met een externe kWh-meter geen waarschuwing meer als *Stroom/Spanning (pomp zelf)*,

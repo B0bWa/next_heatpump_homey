@@ -4,7 +4,7 @@
  * Krijgt de platte dict uit schema.py (attribuut "values" van sensor.next_homey_process_schema).
  */
 (() => {
-  const VERSION = "1.0.1";
+  const VERSION = "1.0.2";
 
   const CSS = `
   .nh { --nh-fg: var(--primary-text-color, var(--text, #17212b));
@@ -67,6 +67,8 @@
     if (!isNum(x)) return "—";
     return x.toLocaleString("nl-NL", { minimumFractionDigits: d, maximumFractionDigits: d }) + (unit ? unit : "");
   }
+  // De pomp meldt de ventilator in Hz; toerental volgens parameter P66 (HHI): rpm = Hz × 15.
+  const FAN_RPM_PER_HZ = 15;
   const pct = (x, max) => (isNum(x) && max > 0 ? Math.max(0, Math.min(100, (x / max) * 100)) : 0);
 
   const MODE_NL = { "Heating": "Verwarmen", "Cooling": "Koelen", "Hot Water": "Tapwater", "Floor Heating": "Vloerverwarming",
@@ -114,7 +116,7 @@
       ${card("var(--nh-hot)", "Compressor", `${f(v.comp_hz)}<small> Hz</small>`, `doel ${f(v.comp_target, 0, " Hz")} · ${f(v.phase_a, 1, " A")}`, pct(v.comp_hz, 90))}
       ${card("var(--nh-two)", "Debiet", `${f(v.flow, 0)}<small> L/min</small>`, `ΔT ${f(v.dt, 1, " K")} · pomp ${f(v.pump_pwm, 0, "%")}`, pct(v.pump_pwm, 100))}
       ${card("var(--nh-sup)", "Aanvoer / retour", `${f(v.t7, 0, "°")} <small>/</small> ${f(v.t6, 0, "°")}`, `setpoint ${f(v.set_heating, 0, " °C")}${v.curve_enabled ? ` · stooklijn ${f(v.curve_setpoint, 0, "°")}` : ""}`)}
-      ${card("var(--nh-suc)", "Buiten", `${f(v.t1, 0)}<small> °C</small>`, `ventilator ${f(v.fan, 0)} · verdamper ${f(v.t2, 0, " °C")}`)}
+      ${card("var(--nh-suc)", "Buiten", `${f(v.t1, 0)}<small> °C</small>`, `ventilator ${f(v.fan, 0, " Hz")} · verdamper ${f(v.t2, 0, " °C")}`)}
       ${card("var(--nh-evi)", "Woonkamer", roomBig, isNum(v.room_target) ? `doel ${f(v.room_target, 1, " °C")} · ${esc(v.adaptive_mode || "adaptief uit")}` : "geen kamervoeler")}
     </div>`;
   }
@@ -191,10 +193,11 @@
           <path d="M0 0 C 6 -10, 4 -20, 0 -22 C -4 -20, -6 -10, 0 0 Z" fill="var(--nh-suc)" transform="rotate(240)"/>
           <circle r="4" fill="var(--nh-fg)"/></g></g>
         ${[112, 124, 136, 148, 160].map((x) => `<line x1="${x}" y1="200" x2="${x}" y2="246" stroke="var(--nh-two)" stroke-width="2"/>`).join("")}
-        <text x="105" y="270" font-size="12" text-anchor="middle">Ventilator <tspan font-weight="700">${f(v.fan)}</tspan></text>
-        <text x="105" y="287" font-size="12" text-anchor="middle" class="mut">buiten T1 ${f(v.t1, 0, "°")}</text>
-        <text x="105" y="303" font-size="12" text-anchor="middle" class="mut">verdamper T2 ${f(v.t2, 0, "°")}</text>
-        <text x="105" y="325" font-size="12" text-anchor="middle" font-weight="700" fill="${v.defrost ? "var(--nh-warn)" : "var(--nh-muted)"}" style="fill:${v.defrost ? "var(--nh-warn)" : "var(--nh-muted)"}">${v.defrost ? "Ontdooien" : `ontdooid vandaag ${f(v.defrosts_today)}×`}</text>
+        <text x="105" y="263" font-size="12" text-anchor="middle">Ventilator <tspan font-weight="700">${f(v.fan, 0, " Hz")}</tspan></text>
+        <text x="105" y="279" font-size="12" text-anchor="middle" class="mut">${f(isNum(v.fan) ? v.fan * FAN_RPM_PER_HZ : null, 0, " rpm")}</text>
+        <text x="105" y="295" font-size="12" text-anchor="middle" class="mut">buiten T1 ${f(v.t1, 0, "°")}</text>
+        <text x="105" y="311" font-size="12" text-anchor="middle" class="mut">verdamper T2 ${f(v.t2, 0, "°")}</text>
+        <text x="105" y="328" font-size="12" text-anchor="middle" font-weight="700" fill="${v.defrost ? "var(--nh-warn)" : "var(--nh-muted)"}" style="fill:${v.defrost ? "var(--nh-warn)" : "var(--nh-muted)"}">${v.defrost ? "Ontdooien" : `ontdooid vandaag ${f(v.defrosts_today)}×`}</text>
       </g>
 
       <!-- compressor -->
